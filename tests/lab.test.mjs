@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createState,move,play,advance,rest,feed,maxEnergy} from '../rules.mjs';
+test('seeded habitat is repeatable',()=>assert.deepEqual(createState(84),createState(84)));
+test('mutation is consumed permanently and extends movement',()=>{const s=createState();assert.equal(play(s,0),true);assert.deepEqual(s.traits,['flagellum']);assert.ok(!s.hand.includes('flagellum')&&!s.discard.includes('flagellum'));assert.equal(move(s,9,0),true);assert.equal(s.x,5);assert.equal(move(s,0,0),false);advance(s);assert.ok(s.traits.includes('flagellum'));});
+test('attack spends reusable card, rewards successful consumption once',()=>{const s=createState();assert.equal(play(s,1,'p0'),true);assert.equal(s.evo,3);assert.equal(s.life.find(o=>o.id==='p0').hp,0);assert.ok(s.discard.includes('engulf'));assert.equal(s.hand.length,5);assert.equal(play(s,s.hand.indexOf('engulf'),'p0'),false);assert.equal(s.evo,3);});
+test('invalid attack is free',()=>{const s=createState();assert.equal(play(s,1,'h0'),false);assert.equal(s.energy,3);assert.equal(s.hand.length,5);});
+test('defence only rewards actual prevention',()=>{const s=createState();play(s,2);assert.equal(s.hand.length,4);advance(s);assert.equal(s.hand.length,4);const t=createState();t.life.find(o=>o.id==='h0').x=1;t.life.find(o=>o.id==='h0').z=0;play(t,2);advance(t);assert.equal(t.hand.length,5);assert.equal(t.hp,96);});
+test('photosynthesis raises next generation energy',()=>{const s=createState();play(s,0);rest(s);assert.ok(s.hand.includes('photo'));play(s,s.hand.indexOf('photo'));advance(s);assert.equal(maxEnergy(s),4);assert.equal(s.energy,4);});
+test('feeding cannot be repeated and extinction prevents actions',()=>{const s=createState();s.hp=50;s.life.push({id:'nutrient',kind:'food',x:0,z:0,hp:1});assert.equal(feed(s,'nutrient'),true);assert.equal(s.hp,54);assert.equal(feed(s,'nutrient'),false);s.hp=1;advance(s);assert.equal(s.hp,0);assert.equal(move(s,4,0),false);assert.equal(play(s,0),false);});
