@@ -24,7 +24,7 @@ export const CARDS={
 };
 const MUTATIONS=['flagellum','photo','spines','wall','adhesion','colony'];
 export const HABITATS={
- origin:{name:'Origin pool',goal:5,limit:10,food:[[1,3],[2,2],[3,4],[4,2],[5,4],[6,3],[7,5]],light:[[2,1],[3,1],[4,1]],shelter:[[5,5],[6,5]],rocks:[[4,3],[6,1]],prey:[[3,3],[5,2],[7,3]],pred:[[6,2],[7,4]]},
+ origin:{name:'First Life',goal:6,limit:12,food:[[1,3],[2,3],[3,2],[5,4],[7,4]],light:[[3,1],[4,1],[5,1]],shelter:[[4,4],[5,4],[6,4],[7,3]],rocks:[[0,0],[1,0],[2,0],[0,1],[0,5],[1,6],[2,6],[3,6],[4,0],[4,1],[4,2],[4,5],[4,6],[6,0],[7,0],[8,0],[8,1],[8,2],[8,4],[8,5],[8,6]],prey:[[3,3],[6,2]],pred:[[6,3]]},
  sun:{name:'Sunlit shallows',goal:6,limit:11,food:[[1,2],[2,4],[4,2],[6,4],[7,2]],light:[[2,1],[3,1],[4,1],[5,1],[6,1],[5,2],[6,2]],shelter:[[3,5],[5,5]],rocks:[[4,4],[6,3]],prey:[[3,3],[5,3],[7,5]],pred:[[7,1]]},
  reef:{name:'Sheltered reef',goal:6,limit:11,food:[[1,2],[2,3],[3,5],[4,5],[5,4],[6,5],[7,2]],light:[[2,1],[6,1]],shelter:[[2,4],[3,4],[5,3],[6,4]],rocks:[[4,2],[4,3],[5,2]],prey:[[3,2],[6,2],[7,4],[5,5]],pred:[[6,3],[7,3]]},
  oxygen:{name:'Oxygen front',goal:7,limit:12,food:[[1,2],[2,3],[3,5],[4,2],[5,4],[6,5],[7,2]],light:[[2,1],[3,1],[4,1],[5,1]],shelter:[[3,4],[5,5],[6,4]],rocks:[[4,3],[6,2]],prey:[[3,2],[5,2],[7,4]],pred:[[6,3],[7,1]],hazard:true}
@@ -35,7 +35,7 @@ const at=(arr,x,y)=>arr.some(p=>p[0]===x&&p[1]===y);
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const living=s=>s.actors.filter(a=>a.hp>0);
-export const tile=(s,x,y)=>at(s.habitat.rocks,x,y)?'rock':at(s.habitat.shelter,x,y)?'shelter':at(s.habitat.light,x,y)?'light':x===8&&y===3?'nest':'water';
+export const tile=(s,x,y)=>x===8&&y===3?'nest':at(s.habitat.rocks,x,y)?'rock':at(s.habitat.shelter,x,y)?'shelter':at(s.habitat.light,x,y)?'light':x===8&&y===3?'nest':'water';
 export const entityAt=(s,x,y)=>living(s).find(a=>a.x===x&&a.y===y);
 export const foodAt=(s,x,y)=>s.food.find(a=>a.x===x&&a.y===y&&a.amount>0);
 function free(s,x,y,ignore){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W&&y>=0&&y<H&&tile(s,x,y)!=='rock'&&!(s.x===x&&s.y===y)&&!living(s).some(a=>a!==ignore&&a.x===x&&a.y===y);}
@@ -51,14 +51,14 @@ function note(s,t){s.message=t;}
 function target(s,id){return id==='self'&&s.hp>0?s:living(s).find(a=>a.id===id);}
 function nearest(a,arr){return arr.slice().sort((u,v)=>distance(a,u)-distance(a,v)||u.id.localeCompare(v.id))[0];}
 function step(s,a,t,away=false){const opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>free(s,p.x,p.y,a));opts.sort((u,v)=>(away?-1:1)*(distance(u,t)-distance(v,t)));return opts[0]||{x:a.x,y:a.y};}
-export function plan(s){const alive=living(s);for(const a of alive){if(a.kind==='predator'){const t=nearest(a,[s,...alive.filter(b=>b.kind==='prey')]);a.intent={kind:distance(a,t)===1?'attack':'hunt',target:t.id,damage:a.damage};}else{const t=nearest(a,[s,...alive.filter(b=>b.kind==='predator')]);a.intent={kind:distance(a,t)<=2?'flee':'idle',target:t.id};}}}
-function load(s,id){const h=HABITATS[id];s.habitat={...h,id};s.x=0;s.y=3;s.biomass=0;s.energy=3;s.turn=1;s.moved=false;s.block=0;s.counter=0;s.draws=0;s.events=[];s.food=h.food.map(([x,y],i)=>({x,y,amount:2,id:'f'+i}));s.light=h.light.map(([x,y])=>({x,y,amount:2}));s.actors=[...h.prey.map(([x,y],i)=>({id:'p'+i,kind:'prey',x,y,hp:3,maxHp:3,biomass:3})),...h.pred.map(([x,y],i)=>({id:'h'+i,kind:'predator',x,y,hp:7,maxHp:7,damage:4+i%2,biomass:4}))];s.phase='play';plan(s);note(s,'Gather '+h.goal+' biomass and reach the breeding site.');}
-export function createState(seed=84){const s={id:'self',seed,stage:0,hp:12,maxHp:12,evo:0,traits:[],hand:['bite','brace','flagellum','photo','repel'],deck:shuffle(['drift','toxin','repair','bite','brace'],rng(seed)),discard:[],history:[],offers:[],message:''};load(s,'origin');return s;}
+export function plan(s){const alive=living(s);for(const a of alive){if(a.kind==='predator'){if(s.habitat.id==='origin'&&s.x<4&&a.x>=5){a.intent={kind:'guard',target:null,damage:a.damage};continue;}const t=nearest(a,[s,...alive.filter(b=>b.kind==='prey')]);a.intent={kind:distance(a,t)===1?'attack':'hunt',target:t.id,damage:a.damage};}else{if(s.habitat.id==='origin'&&a.id==='p0'&&s.tutorial.attacks===0){a.intent={kind:'idle',target:null};continue;}const t=nearest(a,[s,...alive.filter(b=>b.kind==='predator')]);a.intent={kind:distance(a,t)<=2?'flee':'idle',target:t.id};}}}
+function load(s,id){const h=HABITATS[id];s.habitat={...h,id};s.x=0;s.y=3;s.biomass=0;s.energy=3;s.turn=1;s.moved=false;s.block=0;s.counter=0;s.draws=0;s.events=[];s.tutorial={moves:0,feeds:0,attacks:0,defences:0,mutations:0};s.food=h.food.map(([x,y],i)=>({x,y,amount:2,id:'f'+i}));s.light=h.light.map(([x,y])=>({x,y,amount:2}));s.actors=[...h.prey.map(([x,y],i)=>({id:'p'+i,kind:'prey',x,y,hp:3,maxHp:3,biomass:3})),...h.pred.map(([x,y],i)=>({id:'h'+i,kind:'predator',x,y,hp:id==='origin'?12:7,maxHp:id==='origin'?12:7,damage:4+i%2,biomass:4}))];s.phase='play';plan(s);note(s,'Gather '+h.goal+' biomass and reach the breeding site.');}
+export function createState(seed=84){const s={id:'self',seed,stage:0,hp:12,maxHp:12,evo:0,traits:[],hand:['bite','brace','drift','repair'],deck:['repel','bite','brace','drift','toxin','repair'],discard:[],history:[],offers:[],message:''};load(s,'origin');return s;}
 export function eligibleMutations(s){const owned=new Set([...s.traits,...s.hand,...s.deck,...s.discard]);return MUTATIONS.filter(id=>!owned.has(id)&&(!CARDS[id].requires||s.traits.length>=CARDS[id].requires));}
-export function mutationOffers(s){return shuffle(eligibleMutations(s),rng(s.seed+17*s.stage+31*s.traits.length+7*s.history.length)).slice(0,3);}
-export function buyMutation(s,id){if(!['play','route'].includes(s.phase)||s.evo<3||!mutationOffers(s).includes(id))return false;s.evo-=3;if(s.hand.length<MAX_HAND)s.hand.push(id);else s.deck.unshift(id);note(s,CARDS[id].name+' acquired. Play it to evolve.');return true;}
-export function move(s,x,y){if(s.phase!=='play'||s.moved||!reachable(s,1).has(key(x,y)))return false;s.x=x;s.y=y;s.moved=true;note(s,'Moved. One free move per turn.');return true;}
-export function feed(s,x,y){if(s.phase!=='play'||s.energy<1||distance(s,{x,y})>1)return false;const f=foodAt(s,x,y);if(!f)return false;f.amount--;s.energy--;gain(s,1,1);note(s,'Absorbed nutrients: +1 biomass, +1 EVO.');return true;}
+export function mutationOffers(s){if(s.habitat.id==='origin'&&!s.traits.length)return ['flagellum','wall','photo'].filter(id=>eligibleMutations(s).includes(id));return shuffle(eligibleMutations(s),rng(s.seed+17*s.stage+31*s.traits.length+7*s.history.length)).slice(0,3);}
+export function buyMutation(s,id){if(!['play','route'].includes(s.phase)||s.evo<3||!mutationOffers(s).includes(id))return false;s.evo-=3;if(s.hand.length>=MAX_HAND)s.deck.unshift(s.hand.pop());s.hand.push(id);note(s,CARDS[id].name+' acquired. Play it to evolve.');return true;}
+export function move(s,x,y){if(s.phase!=='play'||(s.moved&&s.energy<1)||!reachable(s,1).has(key(x,y)))return false;if(s.moved)s.energy--;s.x=x;s.y=y;s.moved=true;s.tutorial.moves++;note(s,'Moved. Further moves cost 1 energy.');return true;}
+export function feed(s,x,y){if(s.phase!=='play'||s.energy<1||distance(s,{x,y})>1)return false;const f=foodAt(s,x,y);if(!f)return false;f.amount--;s.energy--;gain(s,1,1);s.tutorial.feeds++;note(s,'Absorbed nutrients: +1 biomass, +1 EVO.');return true;}
 export function rest(s){if(s.phase!=='play'||s.energy<1||!draw(s))return false;s.energy--;note(s,'Rested and drew a card.');return true;}
 function kill(s,a,player){a.hp=0;if(player){gain(s,a.biomass,2);note(s,'Consumed '+a.kind+': +'+a.biomass+' biomass, +2 EVO.');}}
 function push(s,a){const p=step(s,a,s,true);if(distance(p,s)<=distance(a,s))return false;a.x=p.x;a.y=p.y;return true;}
@@ -71,21 +71,33 @@ export function play(s,i,t={}){
  if(c.biomass&&s.biomass<c.biomass)return false;
  if(c.kind==='mutation'&&(trait(s,id)||c.requires&&s.traits.length<c.requires))return false;
  s.hand.splice(i,1);s.energy-=c.cost;s.events=[];
- if(c.kind==='mutation'){s.traits.push(id);if(id==='colony'){s.maxHp+=4;heal(s,4);}s.deck.unshift(...c.unlocks);note(s,c.name+' evolved. New action cards entered your deck.');return true;}
+ if(c.kind==='mutation'){s.traits.push(id);s.tutorial.mutations++;if(id==='colony'){s.maxHp+=4;heal(s,4);}s.deck.unshift(...c.unlocks);note(s,c.name+' evolved. New action cards entered your deck.');return true;}
  s.discard.push(id);
- if(c.kind==='attack'){a.hp=Math.max(0,a.hp-c.damage);s.events.push({kind:'hit',from:'self',to:a.id,damage:c.damage});if(!a.hp)kill(s,a,true);else{if(c.push)push(s,a);note(s,c.name+' dealt '+c.damage+' damage.');}reward(s);}
- if(c.kind==='defend'){s.block+=c.block||0;s.counter+=c.counter||0;if(c.heal)heal(s,c.heal);if(c.biomass)s.biomass-=c.biomass;if(c.push&&push(s,a)&&a.intent?.kind==='attack'&&a.intent.target==='self'&&distance(a,s)>1){reward(s);note(s,'Repelled an incoming attack. Drew a card.');}else note(s,c.name+' prepared.');}
- if(c.kind==='move'){s.x=t.x;s.y=t.y;note(s,c.name+' moved your organism.');}
- if(c.kind==='feed'){light.amount--;gain(s,2,1);note(s,'Harvested light: +2 biomass, +1 EVO.');}
+ if(c.kind==='attack'){s.tutorial.attacks++;a.hp=Math.max(0,a.hp-c.damage);s.events.push({kind:'hit',from:'self',to:a.id,damage:c.damage});if(!a.hp)kill(s,a,true);else{if(c.push)push(s,a);note(s,c.name+' dealt '+c.damage+' damage.');}reward(s);}
+ if(c.kind==='defend'){s.tutorial.defences++;s.block+=c.block||0;s.counter+=c.counter||0;if(c.heal)heal(s,c.heal);if(c.biomass)s.biomass-=c.biomass;if(c.push&&push(s,a)&&a.intent?.kind==='attack'&&a.intent.target==='self'&&distance(a,s)>1){reward(s);note(s,'Repelled an incoming attack. Drew a card.');}else note(s,c.name+' prepared.');}
+ if(c.kind==='move'){s.tutorial.moves++;s.x=t.x;s.y=t.y;note(s,c.name+' moved your organism.');}
+ if(c.kind==='feed'){s.tutorial.feeds++;light.amount--;gain(s,2,1);note(s,'Harvested light: +2 biomass, +1 EVO.');}
  return true;
 }
-export function canReproduce(s){return s.phase==='play'&&s.biomass>=s.habitat.goal&&tile(s,s.x,s.y)==='nest';}
+export function canReproduce(s){return s.phase==='play'&&s.biomass>=s.habitat.goal&&(s.habitat.id!=='origin'||s.traits.length>0)&&tile(s,s.x,s.y)==='nest';}
 export function reproduce(s){if(!canReproduce(s))return false;s.biomass-=s.habitat.goal;s.history.push({habitat:s.habitat.id,turn:s.turn,traits:[...s.traits]});s.stage++;s.evo+=2;heal(s,3);s.phase=s.stage===3?'won':'route';note(s,s.phase==='won'?'Lineage established. Eon complete.':'Reproduced! Inherited all mutations and cards. Choose the next habitat.');return true;}
 export function routes(s){return s.phase!=='route'?[]:s.stage===1?['sun','reef']:['oxygen'];}
 export function chooseRoute(s,id){if(!routes(s).includes(id))return false;load(s,id);while(draw(s)){}return true;}
-export function endTurn(s){if(s.phase!=='play')return false;s.events=[];let blocked=0,damage=0;for(const a of living(s).filter(a=>a.kind==='predator')){if(a.hp<=0||s.hp<=0)continue;const t=target(s,a.intent?.target);if(!t)continue;if(a.intent.kind==='attack'){if(distance(a,t)!==1){s.events.push({kind:'miss',from:a.id,to:t.id});continue;}if(t===s){const armour=(trait(s,'wall')?1:0)+(tile(s,s.x,s.y)==='shelter'?(trait(s,'adhesion')?2:1):0);const raw=Math.max(0,a.damage-armour),b=Math.min(raw,s.block),d=raw-b;s.block-=b;blocked+=b;damage+=d;s.hp=Math.max(0,s.hp-d);s.events.push({kind:'hit',from:a.id,to:'self',damage:d,blocked:b});const ret=(trait(s,'spines')?2:0)+s.counter;if(ret&&s.hp>0){a.hp=Math.max(0,a.hp-ret);if(!a.hp)kill(s,a,true);}}else{t.hp=Math.max(0,t.hp-a.damage);s.events.push({kind:'hit',from:a.id,to:t.id,damage:a.damage});if(!t.hp){kill(s,t,false);a.hp=Math.min(a.maxHp,a.hp+1);}}}else{const p=step(s,a,t);a.x=p.x;a.y=p.y;}}
+export function endTurn(s){if(s.phase!=='play')return false;s.events=[];let blocked=0,damage=0;for(const a of living(s).filter(a=>a.kind==='predator')){if(a.hp<=0||s.hp<=0)continue;if(a.intent?.kind==='guard')continue;const t=target(s,a.intent?.target);if(!t)continue;if(a.intent.kind==='attack'){if(distance(a,t)!==1){s.events.push({kind:'miss',from:a.id,to:t.id});continue;}if(t===s){const armour=(trait(s,'wall')?1:0)+(tile(s,s.x,s.y)==='shelter'?(trait(s,'adhesion')?2:1):0);const raw=Math.max(0,a.damage-armour),b=Math.min(raw,s.block),d=raw-b;s.block-=b;blocked+=b;damage+=d;s.hp=Math.max(0,s.hp-d);s.events.push({kind:'hit',from:a.id,to:'self',damage:d,blocked:b});const ret=(trait(s,'spines')?2:0)+s.counter;if(ret&&s.hp>0){a.hp=Math.max(0,a.hp-ret);if(!a.hp)kill(s,a,true);}}else{t.hp=Math.max(0,t.hp-a.damage);s.events.push({kind:'hit',from:a.id,to:t.id,damage:a.damage});if(!t.hp){kill(s,t,false);a.hp=Math.min(a.maxHp,a.hp+1);}}}else{const p=step(s,a,t);a.x=p.x;a.y=p.y;}}
  if(blocked)reward(s);
  for(const a of living(s).filter(a=>a.kind==='prey')){const t=target(s,a.intent?.target);if(a.intent?.kind==='flee'&&t){const p=step(s,a,t,true);a.x=p.x;a.y=p.y;}}
  let shock=0;if(s.habitat.hazard&&s.turn%3===0){shock=Math.max(0,2-(trait(s,'wall')?1:0)-(tile(s,s.x,s.y)==='shelter'?1:0));s.hp=Math.max(0,s.hp-shock);}
  if(s.hp<=0||s.turn>=s.habitat.limit){s.phase='lost';note(s,s.hp<=0?'Extinct: fatal damage.':'Extinct: habitat collapsed before reproduction.');return true;}
- s.turn++;s.energy=3;s.moved=false;s.block=0;s.counter=0;s.draws=0;plan(s);note(s,[damage?'Took '+damage+' damage':'No damage',blocked?'blocked '+blocked:'',shock?'oxygen shock −'+shock+' HP':'','new turn'].filter(Boolean).join(' · '));return true;}
+ s.turn++;s.energy=3;if(s.hand.length<2)draw(s);s.moved=false;s.block=0;s.counter=0;s.draws=0;plan(s);note(s,[damage?'Took '+damage+' damage':'No damage',blocked?'blocked '+blocked:'',shock?'oxygen shock −'+shock+' HP':'','new turn'].filter(Boolean).join(' · '));return true;}
+
+export function tutorialStep(s){
+ if(s.habitat.id!=='origin')return null;
+ const t=s.tutorial;
+ if(!t.moves)return {n:1,title:'Move your cell',text:'Select the highlighted tile to your right. Your first step each turn is free; further steps cost 1 energy.',focus:'1,3'};
+ if(t.feeds<3&&s.biomass<3)return {n:2,title:'Feed and grow',text:'Select a nutrient tile within one step to absorb it for 1 energy. Biomass grows your cell; EVO buys mutations. Select empty water to move.',focus:null};
+ if(!t.attacks&&s.biomass<s.habitat.goal&&s.x<4)return {n:3,title:'Try an attack',text:'Move next to the teal prey. Select Engulf, then select the prey. A successful hit draws a card; consuming prey yields biomass.',focus:'3,3'};
+ if(!s.traits.length)return {n:4,title:'Evolve',text:'Spend 3 EVO on Discover mutation. Choose an adaptation, then play its card to change your organism permanently.',focus:null};
+ if(s.x<6)return {n:5,title:'Pass the predator',text:'Red predator: 12 health, 4 damage. It guards the passage. Read its intent, use Contract or Repel, or swim past. You need not kill it.',focus:null};
+ return {n:6,title:'Reach the division zone',text:'Reach the glowing zone on the right with 6 biomass and an adaptation. Select Divide cell to reproduce. Your offspring inherit your deck and traits.',focus:'8,3'};
+}
+export function objective(s){return {biomass:s.biomass>=s.habitat.goal,adapted:s.habitat.id!=='origin'||s.traits.length>0,atZone:tile(s,s.x,s.y)==='nest',distance:distance(s,{x:8,y:3})};}
