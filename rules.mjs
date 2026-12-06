@@ -1,90 +1,91 @@
-// All mechanics are deterministic and independent of rendering.
-const card=(name,kind,cost,desc,effect={})=>({name,kind,cost,desc,...effect});
+// R02: pure deterministic tactical rules. Rendering has no authority over outcomes.
+export const W=9,H=7,MAX_HAND=5;
+const C=(name,kind,cost,text,effect={})=>({name,kind,cost,text,...effect});
 export const CARDS={
- flagellum:card('Flagellum','evolve',1,'Grow a tail. +2 movement.'),
- wall:card('Cell wall','evolve',1,'Reinforce membrane. Resist 2 damage.'),
- photo:card('Photosynthesis','evolve',1,'Gain 1 energy each generation.'),
- cilia:card('Cilia','evolve',1,'Grow tiny hairs. +1 movement.'),
- capsule:card('Slime capsule','evolve',1,'Coat your cell. Resist 1 damage.'),
- spines:card('Surface spines','evolve',2,'Grow spines. Contact attackers take 2 damage.'),
- vacuole:card('Digestive vacuole','evolve',1,'Recover 3 extra health from feeding.'),
- receptors:card('Chemoreceptors','evolve',1,'Grow receptors. +1 ranged attack reach.'),
- engulf:card('Engulf','attack',1,'3 damage. Range 3.6.',{damage:3,range:3.6}),
- toxin:card('Toxin','attack',1,'2 damage. Range 6.',{damage:2,range:6}),
- puncture:card('Puncture','attack',1,'4 damage. Range 2.5.',{damage:4,range:2.5}),
- acid:card('Acid secretion','attack',2,'6 damage. Range 4.',{damage:6,range:4}),
- lysis:card('Membrane lysis','attack',1,'2 damage; 5 against weakened prey.',{damage:2,range:4,weakBonus:3}),
- lash:card('Flagellar lash','attack',1,'3 damage and push target back.',{damage:3,range:3.5,push:2,requires:'flagellum'}),
- venom:card('Persistent toxin','attack',2,'3 damage plus 2 poison next turn.',{damage:3,range:6,poison:2}),
- burst:card('Osmotic burst','attack',2,'5 damage. Range 3; heals 2 on hit.',{damage:5,range:3,heal:2}),
- brace:card('Contract','defend',1,'Block 4 damage this generation.',{block:4}),
- harden:card('Harden membrane','defend',2,'Block 8 damage.',{block:8}),
- mucus:card('Mucus release','defend',1,'Block 3 and push attackers away.',{block:3,repel:1.8}),
- evade:card('Evasive drift','defend',1,'Avoid the next incoming hit.',{evade:true}),
- counter:card('Counter secretion','defend',1,'Block 3; return 2 damage on contact.',{block:3,counter:2}),
- repair:card('Membrane repair','defend',1,'Recover 4 health; no reward draw.',{heal:4}),
- split:card('Rapid division','defend',2,'Recover 7 health; no reward draw.',{heal:7}),
- buffer:card('Osmotic buffer','defend',1,'Block 2; recover 2 health.',{block:2,heal:2})
+ bite:C('Engulf','attack',1,'Deal 3 damage to adjacent prey or predator.',{damage:3,range:1}),
+ toxin:C('Toxin','attack',1,'Deal 2 damage within 2 tiles.',{damage:2,range:2}),
+ brace:C('Contract','defend',1,'Block 3 incoming damage.',{block:3}),
+ repel:C('Repel','defend',1,'Push an adjacent creature 1 tile.',{push:1,range:1}),
+ drift:C('Drift','move',1,'Move to a free tile within 2 steps.',{range:2}),
+ repair:C('Repair','defend',1,'Recover 2 health.',{heal:2}),
+ harden:C('Harden','defend',2,'Block 6 incoming damage.',{block:6}),
+ flagellum:C('Flagellum','mutation',1,'Grow a tail. Unlock Burst swim and Lash.',{unlocks:['swim','lash']}),
+ photo:C('Photosynthesis','mutation',1,'Grow light-harvesting bodies. Unlock Bask.',{unlocks:['bask']}),
+ spines:C('Spines','mutation',1,'Grow spines. Contact attacks take 2 damage.',{unlocks:['counter']}),
+ wall:C('Cell wall','mutation',1,'Reduce each incoming attack and oxygen shock by 1.',{unlocks:['harden']}),
+ adhesion:C('Adhesion','mutation',1,'Shelter blocks 2 damage rather than 1.',{unlocks:['anchor']}),
+ colony:C('Cell colony','mutation',2,'Become a colony. +4 maximum health. Unlock Divide.',{unlocks:['divide'],requires:2}),
+ swim:C('Burst swim','move',1,'Move up to 3 steps.',{range:3}),
+ lash:C('Tail lash','attack',1,'Deal 3 damage within 2 tiles and push.',{damage:3,range:2,push:1}),
+ bask:C('Bask','feed',1,'On sunlight: gain 2 biomass and 1 EVO, using its light.',{}),
+ counter:C('Counter','defend',1,'Block 2; return 2 damage on contact.',{block:2,counter:2}),
+ anchor:C('Anchor','defend',1,'In shelter: block 5 damage.',{block:5,shelter:true}),
+ divide:C('Divide','defend',2,'Spend 1 biomass to recover 5 health.',{heal:5,biomass:1})
 };
-export const EON={name:'Primordial',duration:12,hazard:'Oxygen shock',hazardDamage:5};
-export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const MUTATIONS=['flagellum','photo','spines','wall','adhesion','colony'];
+export const HABITATS={
+ origin:{name:'Origin pool',goal:5,limit:10,food:[[1,3],[2,2],[3,4],[4,2],[5,4],[6,3],[7,5]],light:[[2,1],[3,1],[4,1]],shelter:[[5,5],[6,5]],rocks:[[4,3],[6,1]],prey:[[3,3],[5,2],[7,3]],pred:[[6,2],[7,4]]},
+ sun:{name:'Sunlit shallows',goal:6,limit:11,food:[[1,2],[2,4],[4,2],[6,4],[7,2]],light:[[2,1],[3,1],[4,1],[5,1],[6,1],[5,2],[6,2]],shelter:[[3,5],[5,5]],rocks:[[4,4],[6,3]],prey:[[3,3],[5,3],[7,5]],pred:[[7,1]]},
+ reef:{name:'Sheltered reef',goal:6,limit:11,food:[[1,2],[2,3],[3,5],[4,5],[5,4],[6,5],[7,2]],light:[[2,1],[6,1]],shelter:[[2,4],[3,4],[5,3],[6,4]],rocks:[[4,2],[4,3],[5,2]],prey:[[3,2],[6,2],[7,4],[5,5]],pred:[[6,3],[7,3]]},
+ oxygen:{name:'Oxygen front',goal:7,limit:12,food:[[1,2],[2,3],[3,5],[4,2],[5,4],[6,5],[7,2]],light:[[2,1],[3,1],[4,1],[5,1]],shelter:[[3,4],[5,5],[6,4]],rocks:[[4,3],[6,2]],prey:[[3,2],[5,2],[7,4]],pred:[[6,3],[7,1]],hazard:true}
+};
+export const key=(x,y)=>x+','+y;
+export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const at=(arr,x,y)=>arr.some(p=>p[0]===x&&p[1]===y);
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
-const organism=(id,kind,x,z,hp,damage=0)=>({id,kind,x,z,hp,maxHp:hp,damage,poison:0});
-const clamp=n=>Math.max(-14,Math.min(14,n));
-export const maxEnergy=s=>3+(s.traits.includes('photo')?1:0);
-export const attackRange=(s,c)=>c.range+(c.range>=4&&s.traits.includes('receptors')?1:0);
-export const hasRequirement=(s,c)=>!c.requires||s.traits.includes(c.requires);
-const alive=s=>s.life.filter(o=>o.hp>0&&o.kind!=='food');
-const resolveTarget=(s,id)=>id==='self'?s:s.life.find(o=>o.id===id&&o.hp>0);
-function nearest(a,targets){return targets.filter(t=>t!==a).sort((u,v)=>distance(a,u)-distance(a,v)||u.id.localeCompare(v.id))[0];}
-export function planIntents(s){
- const organisms=alive(s),prey=organisms.filter(o=>o.kind==='prey');
- for(const o of organisms.filter(o=>o.kind==='enemy')){
- const target=nearest(o,[...prey,...(s.hp>0?[s]:[])]);
- o.intent=target?{target:target.id,kind:distance(o,target)<=3.2?'attack':'pursue',damage:o.damage}:null;
- }
-}
-export function createState(seed=84){const r=rng(seed);
- const life=[organism('p0','prey',2.4,1,4),organism('p1','prey',7,-4,5),organism('h0','enemy',6,-3,13,6),organism('h1','enemy',-2.9,.4,12,5)];
- for(let i=2;i<13;i++){const a=r()*Math.PI*2,rad=5+r()*9;life.push(organism('p'+i,'prey',Math.cos(a)*rad,Math.sin(a)*rad,4+Math.floor(r()*3)));}
- const a=r()*6.28;life.push(organism('h2','enemy',Math.cos(a)*12,Math.sin(a)*12,16,7));
- const hand=['flagellum','engulf','brace','wall','toxin'];
- const deck=['photo','puncture','evade','cilia','acid','repair','capsule','lysis','mucus','spines','harden','venom','vacuole','burst','counter','receptors','lash','buffer','split','engulf','brace'];
- const s={id:'self',seed,turn:1,completed:0,phase:'playing',hp:30,maxHp:30,energy:3,evo:0,shield:0,evade:false,counter:0,repel:0,x:0,z:0,moved:false,traits:[],hand,deck,discard:[],life,draws:0,events:[],message:'Predators are hunting. Choose a card or move away.'};planIntents(s);return s;
-}
-function draw(s){if(s.hand.length>=5)return false;if(!s.deck.length){s.deck=s.discard.splice(0).reverse();}if(!s.deck.length)return false;s.hand.push(s.deck.shift());return true;}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const living=s=>s.actors.filter(a=>a.hp>0);
+export const tile=(s,x,y)=>at(s.habitat.rocks,x,y)?'rock':at(s.habitat.shelter,x,y)?'shelter':at(s.habitat.light,x,y)?'light':x===8&&y===3?'nest':'water';
+export const entityAt=(s,x,y)=>living(s).find(a=>a.x===x&&a.y===y);
+export const foodAt=(s,x,y)=>s.food.find(a=>a.x===x&&a.y===y&&a.amount>0);
+function free(s,x,y,ignore){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W&&y>=0&&y<H&&tile(s,x,y)!=='rock'&&!(s.x===x&&s.y===y)&&!living(s).some(a=>a!==ignore&&a.x===x&&a.y===y);}
+const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+// BFS gives actual traversable distance, rather than teleporting through rock or organisms.
+export function reachable(s,range){const seen=new Map([[key(s.x,s.y),0]]),q=[[s.x,s.y,0]];for(let i=0;i<q.length;i++){const [x,y,d]=q[i];if(d>=range)continue;for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(!seen.has(k)&&free(s,nx,ny)){seen.set(k,d+1);q.push([nx,ny,d+1]);}}}seen.delete(key(s.x,s.y));return seen;}
+const trait=(s,id)=>s.traits.includes(id);
+function draw(s){if(s.hand.length>=MAX_HAND)return false;if(!s.deck.length)s.deck=shuffle(s.discard.splice(0),rng(s.seed+s.turn*83+s.stage*41));if(!s.deck.length)return false;s.hand.push(s.deck.shift());return true;}
 function reward(s){if(s.draws<2&&draw(s))s.draws++;}
-function heal(s,n){if(s.hp<=0)return 0;const old=s.hp;s.hp=Math.min(s.maxHp,s.hp+n);return s.hp-old;}
-function pushAway(a,b,amount){const d=distance(a,b);if(d>.001){b.x=clamp(b.x+(b.x-a.x)/d*amount);b.z=clamp(b.z+(b.z-a.z)/d*amount);}}
-function approach(a,b,amount){const d=distance(a,b);if(d>.001){const k=Math.min(1,amount/d);a.x=clamp(a.x+(b.x-a.x)*k);a.z=clamp(a.z+(b.z-a.z)*k);}}
-function record(s,e){s.events.push(e);}
-export function move(s,x,z){if(s.phase!=='playing'||s.hp<=0||s.moved||!Number.isFinite(x)||!Number.isFinite(z))return false;const reach=3.4+(s.traits.includes('flagellum')?2:0)+(s.traits.includes('cilia')?1:0);if(Math.hypot(x-s.x,z-s.z)<.1)return false;approach(s,{x,z},reach);s.moved=true;s.message='Moved. Incoming attacks can miss if you leave their reach.';s.events=[];return true;}
-function killReward(s,t){const points=t.kind==='enemy'?8:3;s.evo+=points;heal(s,4+(s.traits.includes('vacuole')?3:0));return points;}
-export function play(s,index,targetId){const key=s.hand[index],c=CARDS[key];if(!c||s.phase!=='playing'||s.hp<=0||s.energy<c.cost)return false;if(!hasRequirement(s,c)){s.message='Requires '+CARDS[c.requires].name+'.';return false;}let target;if(c.kind==='attack'){target=s.life.find(x=>x.id===targetId&&x.hp>0&&x.kind!=='food');if(!target||distance(s,target)>attackRange(s,c)){s.message='Select a living target within '+attackRange(s,c)+' body lengths.';return false;}}if(c.kind==='evolve'&&s.traits.includes(key))return false;s.events=[];s.energy-=c.cost;s.hand.splice(index,1);
- if(c.kind==='evolve'){s.traits.push(key);s.message=c.name+' acquired permanently.';return true;}
- s.discard.push(key);
- if(c.kind==='defend'){s.shield+=c.block||0;s.evade=s.evade||!!c.evade;s.counter+=c.counter||0;s.repel=Math.max(s.repel,c.repel||0);const recovered=heal(s,c.heal||0);s.message=c.name+(recovered?' · recovered '+recovered+' health':' · defence ready');return true;}
- const damage=Math.min(target.hp,c.damage+(c.weakBonus&&target.hp<=target.maxHp/2?c.weakBonus:0));target.hp-=damage;target.poison=Math.max(target.poison,c.poison||0);target.poisonOwner=c.poison?'self':target.poisonOwner;if(c.push&&target.hp>0)pushAway(s,target,c.push);if(c.heal)heal(s,c.heal);
- record(s,{kind:'hit',from:'self',to:target.id,damage,killed:!target.hp,card:key});
- if(!target.hp){const points=killReward(s,target);s.message=c.name+' · '+damage+' damage · consumed prey · +'+points+' EVO';}else s.message=c.name+' · '+damage+' damage · '+target.hp+' health left';reward(s);return true;
+function gain(s,b,e){s.biomass+=b;s.evo+=e;}
+function heal(s,n){s.hp=Math.min(s.maxHp,s.hp+n);}
+function note(s,t){s.message=t;}
+function target(s,id){return id==='self'&&s.hp>0?s:living(s).find(a=>a.id===id);}
+function nearest(a,arr){return arr.slice().sort((u,v)=>distance(a,u)-distance(a,v)||u.id.localeCompare(v.id))[0];}
+function step(s,a,t,away=false){const opts=dirs.map(([dx,dy])=>({x:a.x+dx,y:a.y+dy})).filter(p=>free(s,p.x,p.y,a));opts.sort((u,v)=>(away?-1:1)*(distance(u,t)-distance(v,t)));return opts[0]||{x:a.x,y:a.y};}
+export function plan(s){const alive=living(s);for(const a of alive){if(a.kind==='predator'){const t=nearest(a,[s,...alive.filter(b=>b.kind==='prey')]);a.intent={kind:distance(a,t)===1?'attack':'hunt',target:t.id,damage:a.damage};}else{const t=nearest(a,[s,...alive.filter(b=>b.kind==='predator')]);a.intent={kind:distance(a,t)<=2?'flee':'idle',target:t.id};}}}
+function load(s,id){const h=HABITATS[id];s.habitat={...h,id};s.x=0;s.y=3;s.biomass=0;s.energy=3;s.turn=1;s.moved=false;s.block=0;s.counter=0;s.draws=0;s.events=[];s.food=h.food.map(([x,y],i)=>({x,y,amount:2,id:'f'+i}));s.light=h.light.map(([x,y])=>({x,y,amount:2}));s.actors=[...h.prey.map(([x,y],i)=>({id:'p'+i,kind:'prey',x,y,hp:3,maxHp:3,biomass:3})),...h.pred.map(([x,y],i)=>({id:'h'+i,kind:'predator',x,y,hp:7,maxHp:7,damage:4+i%2,biomass:4}))];s.phase='play';plan(s);note(s,'Gather '+h.goal+' biomass and reach the breeding site.');}
+export function createState(seed=84){const s={id:'self',seed,stage:0,hp:12,maxHp:12,evo:0,traits:[],hand:['bite','brace','flagellum','photo','repel'],deck:shuffle(['drift','toxin','repair','bite','brace'],rng(seed)),discard:[],history:[],offers:[],message:''};load(s,'origin');return s;}
+export function eligibleMutations(s){const owned=new Set([...s.traits,...s.hand,...s.deck,...s.discard]);return MUTATIONS.filter(id=>!owned.has(id)&&(!CARDS[id].requires||s.traits.length>=CARDS[id].requires));}
+export function mutationOffers(s){return shuffle(eligibleMutations(s),rng(s.seed+17*s.stage+31*s.traits.length+7*s.history.length)).slice(0,3);}
+export function buyMutation(s,id){if(!['play','route'].includes(s.phase)||s.evo<3||!mutationOffers(s).includes(id))return false;s.evo-=3;if(s.hand.length<MAX_HAND)s.hand.push(id);else s.deck.unshift(id);note(s,CARDS[id].name+' acquired. Play it to evolve.');return true;}
+export function move(s,x,y){if(s.phase!=='play'||s.moved||!reachable(s,1).has(key(x,y)))return false;s.x=x;s.y=y;s.moved=true;note(s,'Moved. One free move per turn.');return true;}
+export function feed(s,x,y){if(s.phase!=='play'||s.energy<1||distance(s,{x,y})>1)return false;const f=foodAt(s,x,y);if(!f)return false;f.amount--;s.energy--;gain(s,1,1);note(s,'Absorbed nutrients: +1 biomass, +1 EVO.');return true;}
+export function rest(s){if(s.phase!=='play'||s.energy<1||!draw(s))return false;s.energy--;note(s,'Rested and drew a card.');return true;}
+function kill(s,a,player){a.hp=0;if(player){gain(s,a.biomass,2);note(s,'Consumed '+a.kind+': +'+a.biomass+' biomass, +2 EVO.');}}
+function push(s,a){const p=step(s,a,s,true);if(distance(p,s)<=distance(a,s))return false;a.x=p.x;a.y=p.y;return true;}
+export function play(s,i,t={}){
+ const id=s.hand[i],c=CARDS[id];if(s.phase!=='play'||!c||s.energy<c.cost)return false;
+ let a,light;if(c.kind==='attack'||c.push&&c.kind==='defend'){a=target(s,t.id);if(!a||a===s||distance(s,a)>c.range)return false;}
+ if(c.kind==='move'&&!reachable(s,c.range).has(key(t.x,t.y)))return false;
+ if(id==='bask'){light=s.light.find(l=>l.x===s.x&&l.y===s.y&&l.amount>0);if(!light)return false;}
+ if(c.shelter&&tile(s,s.x,s.y)!=='shelter')return false;
+ if(c.biomass&&s.biomass<c.biomass)return false;
+ if(c.kind==='mutation'&&(trait(s,id)||c.requires&&s.traits.length<c.requires))return false;
+ s.hand.splice(i,1);s.energy-=c.cost;s.events=[];
+ if(c.kind==='mutation'){s.traits.push(id);if(id==='colony'){s.maxHp+=4;heal(s,4);}s.deck.unshift(...c.unlocks);note(s,c.name+' evolved. New action cards entered your deck.');return true;}
+ s.discard.push(id);
+ if(c.kind==='attack'){a.hp=Math.max(0,a.hp-c.damage);s.events.push({kind:'hit',from:'self',to:a.id,damage:c.damage});if(!a.hp)kill(s,a,true);else{if(c.push)push(s,a);note(s,c.name+' dealt '+c.damage+' damage.');}reward(s);}
+ if(c.kind==='defend'){s.block+=c.block||0;s.counter+=c.counter||0;if(c.heal)heal(s,c.heal);if(c.biomass)s.biomass-=c.biomass;if(c.push&&push(s,a)&&a.intent?.kind==='attack'&&a.intent.target==='self'&&distance(a,s)>1){reward(s);note(s,'Repelled an incoming attack. Drew a card.');}else note(s,c.name+' prepared.');}
+ if(c.kind==='move'){s.x=t.x;s.y=t.y;note(s,c.name+' moved your organism.');}
+ if(c.kind==='feed'){light.amount--;gain(s,2,1);note(s,'Harvested light: +2 biomass, +1 EVO.');}
+ return true;
 }
-export function feed(s,id){const t=s.life.find(o=>o.id===id&&o.kind==='food'&&o.hp>0);if(s.phase!=='playing'||!t||distance(s,t)>2||s.hp<=0)return false;t.hp=0;const n=heal(s,4+(s.traits.includes('vacuole')?3:0));s.message='Absorbed nutrients · +'+n+' health';s.events=[];return true;}
-export function rest(s){if(s.phase!=='playing'||s.hp<=0||s.energy<1||s.hand.length>=5||(!s.deck.length&&!s.discard.length))return false;s.energy--;draw(s);s.events=[];s.message='Recovered one card.';return true;}
-export function advance(s){if(s.phase!=='playing'||s.hp<=0)return false;s.events=[];let defended=false;
- // Poison resolves first; the player receives credit only for their own lethal toxin.
- for(const o of alive(s)){if(o.poison>0){const damage=Math.min(o.hp,o.poison);o.hp-=damage;o.poison=0;record(s,{kind:'poison',from:o.poisonOwner,to:o.id,damage,killed:!o.hp});if(!o.hp&&o.poisonOwner==='self')killReward(s,o);}}
- // Predators resolve the visible intent they committed to before the player acted.
- for(const o of alive(s).filter(o=>o.kind==='enemy')){if(o.hp<=0)continue;const intent=o.intent,t=intent&&resolveTarget(s,intent.target);if(!t||t.hp<=0)continue;
- if(intent.kind==='attack'){
-  if(distance(o,t)>3.2){record(s,{kind:'miss',from:o.id,to:t.id,damage:0});continue;}
-  if(t===s){const raw=o.damage,armour=(s.traits.includes('wall')?2:0)+(s.traits.includes('capsule')?1:0);let blocked=Math.min(raw,armour),remaining=raw-blocked;const dodge=s.evade&&remaining>0;if(dodge){blocked+=remaining;remaining=0;s.evade=false;defended=true;}const shield=Math.min(s.shield,remaining);s.shield-=shield;remaining-=shield;blocked+=shield;if(shield>0)defended=true;const damage=Math.min(s.hp,remaining);s.hp-=damage;record(s,{kind:'hit',from:o.id,to:'self',damage,blocked,killed:!s.hp});const retaliation=(s.traits.includes('spines')?2:0)+s.counter;if(retaliation&&!dodge){const dealt=Math.min(o.hp,retaliation);o.hp-=dealt;record(s,{kind:'hit',from:'self',to:o.id,damage:dealt,killed:!o.hp});if(!o.hp)killReward(s,o);}if(s.repel&&o.hp>0)pushAway(s,o,s.repel);
-  }else{const damage=Math.min(t.hp,o.damage);t.hp-=damage;record(s,{kind:'hit',from:o.id,to:t.id,damage,killed:!t.hp});if(!t.hp)o.hp=Math.min(o.maxHp,o.hp+2);}
- }else if(distance(o,t)<=14)approach(o,t,2.1);
- }
- // Prey flee the nearest threat, otherwise approach nutrients.
- for(const o of alive(s).filter(o=>o.kind==='prey')){const threat=nearest(o,[...alive(s).filter(p=>p.kind==='enemy'),...(s.hp>0?[s]:[])]);if(threat&&distance(o,threat)<5)pushAway(threat,o,1.5);else{const food=nearest(o,s.life.filter(p=>p.kind==='food'&&p.hp>0));if(food){approach(o,food,.8);if(distance(o,food)<.9){food.hp=0;o.hp=Math.min(o.maxHp,o.hp+1);}}}}
- if(defended)reward(s);
- const loss=s.events.filter(e=>e.to==='self').reduce((sum,e)=>sum+e.damage,0),blocked=s.events.filter(e=>e.to==='self').reduce((sum,e)=>sum+(e.blocked||0),0),npcKills=s.events.filter(e=>e.killed&&e.from!=='self'&&e.to!=='self').length;
- s.hp=Math.max(0,s.hp-1);s.completed++;if(s.completed===EON.duration&&s.hp>0){const damage=Math.min(s.hp,Math.max(0,EON.hazardDamage-(s.traits.includes('wall')?2:0)-(s.traits.includes('capsule')?1:0)));s.hp-=damage;record(s,{kind:'hazard',from:'environment',to:'self',damage,killed:!s.hp});}if(s.hp<=0)s.phase='extinct';else if(s.completed>=EON.duration)s.phase='complete';s.shield=0;s.evade=false;s.counter=0;s.repel=0;s.turn=Math.min(EON.duration,s.turn+1);s.energy=maxEnergy(s);s.moved=false;s.draws=0;planIntents(s);
- s.message=s.hp===0?'Your lineage has become extinct.':s.phase==='complete'?'Oxygen shock survived. Primordial eon complete.':[loss?'Predators hit you for '+loss:blocked?'Blocked '+blocked+' damage':'No incoming damage',npcKills?npcKills+' prey consumed by predators':'','Metabolism −1 HP'].filter(Boolean).join(' · ');return true;
-}
+export function canReproduce(s){return s.phase==='play'&&s.biomass>=s.habitat.goal&&tile(s,s.x,s.y)==='nest';}
+export function reproduce(s){if(!canReproduce(s))return false;s.biomass-=s.habitat.goal;s.history.push({habitat:s.habitat.id,turn:s.turn,traits:[...s.traits]});s.stage++;s.evo+=2;heal(s,3);s.phase=s.stage===3?'won':'route';note(s,s.phase==='won'?'Lineage established. Eon complete.':'Reproduced! Inherited all mutations and cards. Choose the next habitat.');return true;}
+export function routes(s){return s.phase!=='route'?[]:s.stage===1?['sun','reef']:['oxygen'];}
+export function chooseRoute(s,id){if(!routes(s).includes(id))return false;load(s,id);while(draw(s)){}return true;}
+export function endTurn(s){if(s.phase!=='play')return false;s.events=[];let blocked=0,damage=0;for(const a of living(s).filter(a=>a.kind==='predator')){if(a.hp<=0||s.hp<=0)continue;const t=target(s,a.intent?.target);if(!t)continue;if(a.intent.kind==='attack'){if(distance(a,t)!==1){s.events.push({kind:'miss',from:a.id,to:t.id});continue;}if(t===s){const armour=(trait(s,'wall')?1:0)+(tile(s,s.x,s.y)==='shelter'?(trait(s,'adhesion')?2:1):0);const raw=Math.max(0,a.damage-armour),b=Math.min(raw,s.block),d=raw-b;s.block-=b;blocked+=b;damage+=d;s.hp=Math.max(0,s.hp-d);s.events.push({kind:'hit',from:a.id,to:'self',damage:d,blocked:b});const ret=(trait(s,'spines')?2:0)+s.counter;if(ret&&s.hp>0){a.hp=Math.max(0,a.hp-ret);if(!a.hp)kill(s,a,true);}}else{t.hp=Math.max(0,t.hp-a.damage);s.events.push({kind:'hit',from:a.id,to:t.id,damage:a.damage});if(!t.hp){kill(s,t,false);a.hp=Math.min(a.maxHp,a.hp+1);}}}else{const p=step(s,a,t);a.x=p.x;a.y=p.y;}}
+ if(blocked)reward(s);
+ for(const a of living(s).filter(a=>a.kind==='prey')){const t=target(s,a.intent?.target);if(a.intent?.kind==='flee'&&t){const p=step(s,a,t,true);a.x=p.x;a.y=p.y;}}
+ let shock=0;if(s.habitat.hazard&&s.turn%3===0){shock=Math.max(0,2-(trait(s,'wall')?1:0)-(tile(s,s.x,s.y)==='shelter'?1:0));s.hp=Math.max(0,s.hp-shock);}
+ if(s.hp<=0||s.turn>=s.habitat.limit){s.phase='lost';note(s,s.hp<=0?'Extinct: fatal damage.':'Extinct: habitat collapsed before reproduction.');return true;}
+ s.turn++;s.energy=3;s.moved=false;s.block=0;s.counter=0;s.draws=0;plan(s);note(s,[damage?'Took '+damage+' damage':'No damage',blocked?'blocked '+blocked:'',shock?'oxygen shock −'+shock+' HP':'','new turn'].filter(Boolean).join(' · '));return true;}
