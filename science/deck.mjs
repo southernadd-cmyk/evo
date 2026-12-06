@@ -1,5 +1,6 @@
 // SCI05: card-gated fictional board game. No biological or medical simulation.
-import {createArena,legalActions,apply,assertArena,unit,profile,mutationAllowed,MUTATIONS,MUTATION_BUDGET,BUDGET,ROUND_LIMIT,LAYOUTS} from './arena.mjs';
+import {createArena,legalActions,apply,assertArena,unit,profile,mutationAllowed,MUTATIONS,MUTATION_BUDGET,BUDGET,ROUND_LIMIT,LAYOUTS,living,distance,strikeOutcome} from './arena.mjs';
+import {SIGNATURES,signatureFor} from './traits.mjs';
 import {rng} from './matrix.mjs';
 import {explain,DEFAULT} from './fuzzy.mjs';
 export const HAND=5;
@@ -12,7 +13,8 @@ export const CARDS=Object.freeze(Object.fromEntries(Object.entries({
  heavy:{name:'Heavy orders',cls:'H',kinds:['strike','guard'],cost:1},
  specialist:{name:'Specialist orders',cls:'X',kinds:['move','guard'],cost:1},
  formation:{name:'Formation',kinds:['move','guard'],cost:1},
- pressure:{name:'Pressure',kinds:['move','strike'],cost:1}
+ pressure:{name:'Pressure',kinds:['move','strike'],cost:1},
+ ...Object.fromEntries(Object.values(SIGNATURES).map(v=>[v.id,{...v,kinds:[v.kind],cost:1}]))
 }).map(([k,v])=>[k,Object.freeze({...v,kinds:Object.freeze(v.kinds)})])));
 export const STARTER=Object.freeze(['march','march','march','strike','strike','strike','guard','guard','reserve','reserve']);
 export const ROSTER=Object.freeze(['S','H','X']);
@@ -30,7 +32,7 @@ export function cardActions(s){
  const out=[{kind:'pass'}],d=s.cards[s.active];
  for(let i=0;i<d.hand.length;i++){
  const c=CARDS[d.hand[i]];if(c.cost>s.cp)continue;
- for(const a of actions){if(!c.kinds.includes(a.kind))continue;const u=unit(s,a.unit);if(c.cls&&u.cls!==c.cls)continue;out.push({...a,card:i});}
+ for(const a of actions){if(!c.kinds.includes(a.kind))continue;const u=unit(s,a.unit);if(c.cls&&u.cls!==c.cls||c.path&&u.trait?.path!==c.path)continue;out.push({...a,card:i});}
  }
  return out;
 }
@@ -46,8 +48,57 @@ export function playCard(s,a){
  const id=d.hand[a.card],c=CARDS[id],before=s.cp;
  const {card,...order}=a;if(!apply(s,order))throw Error('Legal card rejected');
  s.cp-=c.cost-1;s.stats[side].spent+=c.cost-1;d.discard.push(d.hand.splice(a.card,1)[0]);d.plays++;
- Object.assign(s.log.at(-1),{card:id,cost:c.cost,cpBefore:before});
+ const entry=s.log.at(-1);Object.assign(entry,{card:id,cost:c.cost,cpBefore:before});
+ if(c.path)entry.synergy=resolveSignature(s,order,c);
  return true;
+}
+// Give a newly unlocked card immediately to the active side; put it atop
+// the other side's draw pile. Keep exactly one copy per path and conserve cards.
+export function unlockSignature(s,u){
+ const v=signatureFor(u);if(!v)return false;
+ const d=s.cards[u.side],id=v.id;
+ if(!d.original.includes(id))d.original.push(id);
+ else if(d.hand.includes(id))return true;
+ else {for(const pile of [d.draw,d.discard]){const i=pile.indexOf(id);if(i>=0){pile.splice(i,1);break;}}}
+ if(s.active===u.side){
+  if(d.hand.length>=HAND)d.draw.push(d.hand.pop());
+  d.hand.unshift(id);
+ }else d.draw.push(id);
+ return true;
+}
+function resolveSignature(s,a,c){
+ const u=unit(s,a.unit),rank=u.trait.rank,allies=living(s).filter(v=>v.side===u.side&&v.id!==u.id);
+ const v=unit(s,a.target);
+ if(c.path==='runner'){u.momentum=rank;return 'Breakaway: next strike +'+rank+' damage';}
+ if(c.path==='banner'){
+  const near=allies.filter(v=>distance(u,v)<=rank+1&&!v.acted);
+  for(const ally of near)ally.rallied=1;
+  return 'Rally: empowered '+near.length+' allies';
+ }
+ if(c.path==='bastion'){
+  const near=allies.filter(v=>distance(u,v)<=rank&&v.guard<profile(v).guard);
+  for(const ally of near)ally.guard++;
+  return 'Escort: protected '+near.length+' allies';
+ }
+ if(c.path==='citadel'){
+  const amount=s.zones.some(z=>distance(u,z)<=1)?Math.min(rank,profile(u).hp-u.hp):0;
+  u.hp+=amount;return 'Holdfast: recovered '+amount+' HP';
+ }
+ if(c.path==='lance'){const amount=v?.guard||0;if(v)v.guard=0;return 'Shatter: stripped '+amount+' remaining guard';}
+ if(c.path==='lookout'){if(v){v.markedBy=u.side;v.markPower=rank;}return v?'Spotlight: next allied strike +'+rank+' damage':'Spotlight: target eliminated';}
+ return '';
+}
+function synergyValue(s,a,c){
+ if(!c.path)return 0;
+ const u=unit(s,a.unit),r=u.trait.rank,allies=living(s).filter(v=>v.side===u.side&&v.id!==u.id);
+ if(c.path==='runner')return u.acted?0:.5*r;
+ if(c.path==='banner')return .7*allies.filter(v=>distance(u,v)<=r+1&&!v.acted).length;
+ if(c.path==='bastion')return .7*allies.filter(v=>distance(a,v)<=r&&v.guard<profile(v).guard).length;
+ if(c.path==='citadel')return s.zones.some(z=>distance(u,z)<=1)?Math.min(r,profile(u).hp-u.hp):0;
+ const v=unit(s,a.target),p=strikeOutcome(s,u,v);
+ if(c.path==='lance')return p.remaining>0?.5*Math.max(0,v.guard-p.blocked):0;
+ if(c.path==='lookout')return p.remaining>0?.6*r*allies.filter(x=>!x.acted&&distance(x,v)<=profile(x).range).length:0;
+ return 0;
 }
 export function assertCards(s){
  assertArena(s);
@@ -61,7 +112,7 @@ export function assertCards(s){
 export function cardPolicy(weights=DEFAULT){
  return (s,random=()=>0)=>{
  const actions=cardActions(s);if(!actions.length)return null;
- const d=s.cards[s.active],scores=actions.map(a=>({a,v:explain(s,a,weights).score-(a.kind==='pass'?0:.65*(CARDS[d.hand[a.card]].cost-1)+.12*(CARDS[d.hand[a.card]].kinds.length-1))}));
+ const d=s.cards[s.active],scores=actions.map(a=>({a,v:explain(s,a,weights).score+(a.kind==='pass'?0:synergyValue(s,a,CARDS[d.hand[a.card]]))-(a.kind==='pass'?0:.65*(CARDS[d.hand[a.card]].cost-1)+.12*(CARDS[d.hand[a.card]].kinds.length-1))}));
  const best=Math.max(...scores.map(x=>x.v)),ties=scores.filter(x=>Math.abs(x.v-best)<1e-9);
  return ties[Math.floor(random()*ties.length)].a;
  };
