@@ -19,7 +19,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install cairosvg==2.8.2
+      - uses: actions/cache@v4
+        with:
+          path: science/generated-art/alga-original.jpg
+          key: evo-micrograph-dartmouth-1024x1049-v1
+      - run: python -m pip install cairosvg==2.8.2 Pillow==11.3.0
+      - run: python science/build-micro-assets.py
       - run: node construct3/build.mjs
       - run: node --experimental-default-type=module construct3/check.mjs
       - name: Package native project
