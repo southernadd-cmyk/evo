@@ -3,7 +3,7 @@ import {cardActions,playCard,cardPolicy,CARDS} from './deck.mjs';
 import {createLineage,finishBattle,lineageOffers,lineageReward,nextLineage,validDeployment,CAPACITY} from './lineage.mjs';
 import {CHAMPION} from './champion.mjs';
 import {rng} from './matrix.mjs';
-import {ATLAS,sprite,reproduction} from './micro-art.mjs';
+import {ATLAS,sprite,reproduction,prepareMicroArt} from './micro-art.mjs';
 const $=id=>document.getElementById(id),enemy=cardPolicy(CHAMPION);
 let c,s,selected,card,random,message,deploy=[],layout='original';
 function fresh(){c=createLineage();deploy=[];layout='original';start();}
@@ -48,4 +48,4 @@ function render(){
  $('log').replaceChildren(...s.log.slice(-12).reverse().map(e=>{const li=document.createElement('li');li.textContent=e.kind==='score'?'Zones: +'+e.awarded.join(' / +'):(e.side===0?'Legion: ':'Guard: ')+(e.card?CARDS[e.card].name:e.kind)+(e.kind==='strike'?' '+e.dealt+' damage':'');return li;}));
  $('message').textContent=c.phase==='battle'?message:'';rewardUI();
 }
-$('guard').onclick=()=>{const a=cardActions(s).find(a=>a.card===card&&a.unit===selected&&a.kind==='guard');if(a)order(a);};$('end').onclick=end;$('restart').onclick=fresh;fresh();
+$('guard').onclick=()=>{const a=cardActions(s).find(a=>a.card===card&&a.unit===selected&&a.kind==='guard');if(a)order(a);};$('end').onclick=end;$('restart').onclick=fresh;fresh();prepareMicroArt().then(ready=>{if(ready)render();});
