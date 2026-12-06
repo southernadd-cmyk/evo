@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Lineage viewport checks</title><body><p id="result">PENDING</p><script type="module">
+const result=document.getElementById('result');
+try{
+ for(const [w,h] of [[1280,720],[1024,600],[390,844]]){
+  localStorage.removeItem('evo-lineage-r02');
+  const frame=document.createElement('iframe');frame.width=w;frame.height=h;frame.style.border='0';
+  const loaded=new Promise(resolve=>frame.onload=resolve);frame.src='../science/lineage.html';document.body.append(frame);await loaded;
+  const d=frame.contentDocument,rect=id=>d.getElementById(id).getBoundingClientRect();
+  if(d.querySelectorAll('#board button').length!==63)throw Error('Board did not render '+w);
+  for(const id of ['board','hand','end','guard']){
+   const r=rect(id);
+   if(r.width<=0||r.height<=0||r.left<0||r.right>w+1||r.bottom>h+1)throw Error(id+' outside '+w+'x'+h+' '+JSON.stringify(r.toJSON()));
+  }
+  if(d.documentElement.scrollWidth>w+1)throw Error('horizontal overflow '+w);
+  if(Math.abs(rect('board').width/rect('board').height-9/7)>.04)throw Error('board aspect ratio '+w);
+  d.getElementById('end').click();
+  if(!d.getElementById('choice-dialog').open||d.getElementById('evolution').hidden)throw Error('Missing evolution choice '+w);
+  const dialog=rect('choice-dialog');if(dialog.left<0||dialog.right>w+1||dialog.top<0||dialog.bottom>h+1)throw Error('dialog overflow '+w);
+  d.querySelector('#evolution button').click();
+  if(d.getElementById('choice-dialog').open||!d.getElementById('end').disabled===false)throw Error('Choice failed '+w);
+  frame.remove();
+ }
+ result.textContent='PASS: viewport geometry and evolution';
+}catch(e){result.textContent='FAIL: '+e.message;}
+</script></body>
