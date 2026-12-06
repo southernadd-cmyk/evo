@@ -17,6 +17,16 @@ jobs:
           node-version: '22'
       - run: node --input-type=module --check < game.js
       - run: node --test tests/lab.test.mjs
+      - name: Browser render smoke check
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/evo-http.log 2>&1 &
+          sleep 1
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/ > /tmp/evo-dom.html 2>/tmp/evo-chrome.log
+          grep -q 'data-xy="8,3"' /tmp/evo-dom.html
+          grep -q 'class="artwork"' /tmp/evo-dom.html
+          grep -q 'LESSON 1 / 6' /tmp/evo-dom.html
+          grep -q 'id="water"' /tmp/evo-dom.html
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
