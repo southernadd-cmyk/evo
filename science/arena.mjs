@@ -34,10 +34,10 @@ export const hasIdentity=s=>s.rules==='identity-v1';
 export const moveLimit=(s,u)=>hasIdentity(s)&&u.cls==='S'?2:1;
 export const movesUsed=u=>u.movesUsed??(u.moved?1:0);
 export function strikeOutcome(s,u,v){
- const raw=damage(u,v),pierced=hasIdentity(s)&&u.cls==='X'?Math.min(raw,v.guard,1+traitRank(u,'lance')):0;
+ const bonus=(u.momentum||0)+(u.rallied||0)+(v.markedBy===u.side?(v.markPower||0):0),raw=damage(u,v)+bonus,pierced=hasIdentity(s)&&u.cls==='X'?Math.min(raw,v.guard,1+traitRank(u,'lance')):0;
  const blocked=Math.min(Math.max(0,raw-pierced),Math.max(0,v.guard-pierced));
  const dealt=Math.min(v.hp,raw-blocked);
- return {raw,pierced,blocked,dealt,remaining:v.hp-dealt};
+ return {raw,pierced,blocked,dealt,remaining:v.hp-dealt,...(bonus?{bonus}:{})};
 }
 export function guardRecipients(s,u){
  return hasIdentity(s)&&u.cls==='H'?living(s).filter(v=>v.side===u.side&&v.id!==u.id&&distance(u,v)<=1+traitRank(u,'bastion')&&v.guard<Math.min(2,profile(v).guard)):[];
@@ -88,6 +88,7 @@ export function apply(s,a){
  if(!a||!legalActions(s).some(b=>matches(a,b)))return false;
  const side=s.active,stats=s.stats[side];
  if(a.kind==='pass'){
+  for(const u of s.units){if(u.side===side){delete u.momentum;delete u.rallied;}if(u.markedBy===side){delete u.markedBy;delete u.markPower;}}
   stats.unused+=s.cp;stats.turns++;s.turns++;s.log.push({round:s.round,side,kind:'pass',unused:s.cp});
   if(s.turns%2===0){
    const awarded=[0,0];for(const z of s.zones){const owner=zoneControl(s,z);if(owner!==null)awarded[owner]++;}
@@ -105,9 +106,10 @@ export function apply(s,a){
  if(a.kind==='move'){u.x=a.x;u.y=a.y;if(hasIdentity(s))u.movesUsed=movesUsed(u)+1;u.moved=true;stats.moves++;s.log.push({round:s.round,side,...a,...(hasIdentity(s)&&u.cls==='S'&&u.movesUsed===2?{ability:'Double march'}:{})});}
  if(a.kind==='guard'){const recipients=guardRecipients(s,u);u.guard=profile(u).guard;for(const v of recipients)v.guard=Math.min(2,profile(v).guard);u.acted=true;stats.guards++;s.log.push({round:s.round,side,...a,...(hasIdentity(s)&&u.cls==='H'?{ability:'Shelter',shielded:recipients.map(v=>v.id)}:{})});}
  if(a.kind==='strike'){
-  const v=unit(s,a.target),{raw,blocked,dealt,pierced}=strikeOutcome(s,u,v);
+  const v=unit(s,a.target),{raw,blocked,dealt,pierced,bonus}=strikeOutcome(s,u,v);
+  delete u.momentum;delete u.rallied;if(v.markedBy===side){delete v.markedBy;delete v.markPower;}
   v.guard-=blocked;v.hp-=dealt;u.acted=true;stats.strikes++;
-  s.log.push({round:s.round,side,...a,raw,blocked,dealt,...(pierced?{ability:'Piercing strike',pierced}:{}),eliminated:v.hp===0});
+  s.log.push({round:s.round,side,...a,raw,blocked,dealt,...(bonus?{bonus}:{}),...(pierced?{ability:'Piercing strike',pierced}:{}),eliminated:v.hp===0});
   if(!living(s).some(x=>x.side===1-side))finish(s,side,'elimination');
  }
  return true;
