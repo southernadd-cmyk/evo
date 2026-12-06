@@ -17,7 +17,7 @@ export function mount(runtime,storage=globalThis.localStorage){
   const o=runtime.objects.Art.createInstance(layer,x,y);o.setAnimation(name);o.width=w;o.height=h;o.opacity=opacity;o.isVisible=true;nodes.push(o);return o;
  };
  const label=(txt,layer,x,y,w,h,size=18,col=INK,align='left')=>{
-  const o=runtime.objects.Label.createInstance(layer,x,y);o.width=w;o.height=h;o.text=String(txt);o.fontSize=size;o.colorRgb=col;o.horizontalAlign=align;o.isVisible=true;nodes.push(o);return o;
+  const o=runtime.objects.Label.createInstance(layer,x,y);o.width=w;o.height=h;o.text=String(txt);o.sizePt=size*.75;o.fontColor=col;o.horizontalAlign=align;o.isVisible=true;nodes.push(o);return o;
  };
  const hit=(x,y,w,h,fn)=>hits.push({x,y,w,h,fn});
  const button=(txt,x,y,w,h,fn,enabled=true,layer='HUD',active=false)=>{
@@ -31,8 +31,9 @@ export function mount(runtime,storage=globalThis.localStorage){
  function chooseCard(i){const choices=cardActions(s).filter(a=>a.card===i);if(!choices.length)return;card=i;if(!choices.some(a=>a.unit===selected))selected=choices[0].unit;draw();}
  function resolve(a){
   if(c.phase!=='battle'||busy||!playCard(s,a))return;
+  const old=pieces.get(a.unit)?.art;const last=old?[old.x,old.y]:null;
   card=null;const e=s.log.at(-1);message=describeOrder(s,e);finishBattle(c);draw();
-  if(e.kind==='move'){const p=pieces.get(e.unit);if(p&&p.last){p.art.x=p.last[0];p.art.y=p.last[1];anim.push({o:p.art,x:cell(e.x,e.y)[0],y:cell(e.x,e.y)[1]-5});}}
+  if(e.kind==='move'){const p=pieces.get(e.unit);if(p&&last){p.art.x=last[0];p.art.y=last[1];anim.push({o:p.art,x:cell(e.x,e.y)[0],y:cell(e.x,e.y)[1]-5});}}
  }
  function end(){
   if(c.phase!=='battle'||busy)return;
@@ -138,4 +139,4 @@ export function mount(runtime,storage=globalThis.localStorage){
  for(const type of [runtime.objects.Art,runtime.objects.Label])for(const o of type.getAllInstances())o.destroy();
  start();return {draw,getState:()=>c};
 }
-if(typeof runOnStartup==='function')runOnStartup(async runtime=>{runtime.addEventListener('beforeprojectstart',()=>mount(runtime));});
+if(typeof runOnStartup==='function')runOnStartup(async runtime=>{runtime.addEventListener('afterprojectstart',()=>mount(runtime));});
