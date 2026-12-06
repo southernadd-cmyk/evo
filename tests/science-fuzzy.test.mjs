@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createArena,legalActions,apply,runArena} from '../science/arena.mjs';
+import {DEFAULT,RULES,low,high,mid,and,explain,fuzzyPolicy,validateWeights} from '../science/fuzzy.mjs';
+import {breed,train,evaluate} from '../science/evolve.mjs';
+import {rng} from '../science/matrix.mjs';
+test('fuzzy memberships overlap and are bounded',()=>{assert.equal(low(.4),.6);assert.equal(high(.4),.4);assert.equal(mid(.5),1);assert.equal(and(.2,.8),.2);assert.equal(high(2),1);assert.equal(low(2),0);});
+test('rule trace explains scores and fuzzy controller only chooses legal actions',()=>{const s=createArena();const p=fuzzyPolicy();for(const a of legalActions(s)){const x=explain(s,a);assert.equal(x.contributions.length,RULES.length);assert.equal(x.score,x.contributions.reduce((n,r)=>n+r.value,0));assert.ok(x.contributions.every(r=>r.membership>=0&&r.membership<=1));}assert.ok(apply(s,p(s,rng(101))));assert.notEqual(runArena({policies:[p,p]}).winner,null);});
+test('weights are bounded and crossover mutation reproducible',()=>{const a=breed(DEFAULT,DEFAULT,rng(17),1);assert.deepEqual(a,breed(DEFAULT,DEFAULT,rng(17),1));assert.ok(a.some((w,i)=>w!==DEFAULT[i]));assert.equal(validateWeights(a),a);assert.throws(()=>fuzzyPolicy([1]));});
+test('paired evaluation accounts for each side and initiative assignment',()=>{const r=evaluate(DEFAULT,{seeds:[101]});assert.equal(r.games,8);assert.equal(r.games,r.wins+r.draws+r.losses);assert.equal(r.results.filter(x=>x.side===x.first).length,4);});
+test('small genetic search reproduces; holdout cannot enter training',()=>{const config={population:4,generations:2,seeds:[101],seed:3};const a=train(config);assert.deepEqual(a,train(config));assert.equal(a.archive.length,2);assert.ok(a.champion.fitness>=a.controlFitness);assert.throws(()=>train({...config,seeds:[1009]}));});

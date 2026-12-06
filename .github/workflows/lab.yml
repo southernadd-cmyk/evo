@@ -21,6 +21,9 @@ jobs:
         run: |
           node science/run-matrix.mjs tuning > /tmp/evo-science-matrix.json
           node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("/tmp/evo-science-matrix.json")); console.log("Matchups:",r.matchups.length,"; samples:",r.matchups.reduce((n,m)=>n+m.runs.reduce((a,b)=>a+b.trials,0),0),"; max mean error:",Math.max(...r.matchups.map(m=>Math.abs(m.mean-m.exact)))); console.log(JSON.stringify(r.diagnostics));'
+      - name: Genetic fuzzy pilot experiment
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci04-genetic-fuzzy'
+        run: node science/run-fuzzy.mjs
       - name: Browser render smoke check
         if: github.event_name == 'pull_request'
         run: |
@@ -54,7 +57,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
