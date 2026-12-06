@@ -4,7 +4,8 @@ import io
 import json
 import pathlib
 import urllib.request
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps, ImageFilter
+import random
 
 OUT = pathlib.Path(__file__).resolve().parent / "generated-art"
 URL = "https://upload.wikimedia.org/wikipedia/commons/b/b9/Chlamydomonas_%2810000x%29.jpg"
@@ -23,6 +24,36 @@ PALETTES = {"legion":("#204c45","#d6efd0"),"guard":("#61353e","#f7c4a0")}
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+def ink_sprite(texture, mask, team):
+    # The original annotated alpha silhouette remains authoritative.
+    # Source luminance controls the intensity of the artistic wash.
+    size = (256, round(256 * mask.height / mask.width))
+    alpha = mask.resize(size, Image.Resampling.LANCZOS)
+    grey = texture.resize(size, Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(2))
+    dark, light = {"legion":("#729888","#e7e7bb"), "guard":("#b77965","#f3d9b4")}[team]
+    wash = ImageOps.colorize(grey, dark, light).convert("RGBA")
+    rng = random.Random(713)
+    marks = Image.new("RGBA",size)
+    draw = ImageDraw.Draw(marks)
+    # Artistic hatching, paper grain and ink density; not measured structures.
+    for y in range(5,size[1]-4,7):
+        for x in range(5,size[0]-4,8):
+            v = grey.getpixel((x,y))
+            if rng.random() < (255-v)/340:
+                dx,dy=rng.randrange(-2,3),rng.randrange(-2,3)
+                draw.line((x+dx,y+dy,x+dx+5,y+dy-4),fill=(52,49,40,85),width=1)
+    for i in range(480):
+        x,y=rng.randrange(size[0]),rng.randrange(size[1])
+        draw.point((x,y),fill=(61,52,38,rng.randrange(15,65)))
+    wash = Image.alpha_composite(wash,marks)
+    edge = ImageOps.invert(alpha.filter(ImageFilter.MinFilter(5)))
+    # Inner contour only; transparent pixels outside the source silhouette.
+    ink = Image.new("RGBA",size,(55,49,39,0))
+    ink.putalpha(edge.point(lambda x: round(x*.88)))
+    wash = Image.alpha_composite(wash,ink)
+    wash.putalpha(alpha)
+    return wash
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -64,8 +95,15 @@ def main():
         sprite.save(OUT / name)
         assert sprite.getchannel("A").getextrema() == (0,255)
         assets[team] = {"file":name,"sha256":sha((OUT/name).read_bytes()),"size":list(sprite.size)}
+    ink_assets = {}
+    for team in PALETTES:
+        name = f"alga-ink-{team}.png"
+        ink = ink_sprite(texture,cropped_mask,team)
+        ink.save(OUT / name)
+        assert ink.getchannel("A").getextrema() == (0,255)
+        ink_assets[team] = {"file":name,"sha256":sha((OUT/name).read_bytes()),"size":list(ink.size)}
     cropped_mask.save(OUT / "alga-mask.png")
-    record = {"source":URL,"record":RECORD,"credit":"Dartmouth Electron Microscope Facility, Dartmouth College","license":"Public domain (author release)","source_sha256":sha(raw),"source_size":list(original.size),"source_bytes":len(raw),"method":"Manual polygon annotation on source image, alpha mask, crop, greyscale texture and artistic team tint. Body only; not automated segmentation or 3D geometry.","preview_size":list(PREVIEW),"outline_preview":OUTLINE,"outline_source":points,"crop":bbox,"mask_pixels":pixels,"mask_sha256":sha((OUT/"alga-mask.png").read_bytes()),"assets":assets}
+    record = {"source":URL,"record":RECORD,"credit":"Dartmouth Electron Microscope Facility, Dartmouth College","license":"Public domain (author release)","source_sha256":sha(raw),"source_size":list(original.size),"source_bytes":len(raw),"method":"Manual polygon annotation on source image, alpha mask, crop, greyscale texture and artistic team tint. Body only; not automated segmentation or 3D geometry.","preview_size":list(PREVIEW),"outline_preview":OUTLINE,"outline_source":points,"crop":bbox,"mask_pixels":pixels,"mask_sha256":sha((OUT/"alga-mask.png").read_bytes()),"assets":assets,"ink_assets":ink_assets,"ink_method":"Original masked silhouette and blurred source luminance; artistic wash, stipple, hatch and inner ink contour. No new measured structures."}
     (OUT/"manifest.json").write_text(json.dumps(record,indent=2)+"\n")
     print(json.dumps(record,sort_keys=True))
 
