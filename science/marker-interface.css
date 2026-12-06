@@ -1,11 +1,11 @@
 /* R01 — marker-rendered field journal. All ornamental control surfaces
    come from the actual ALGO/ART engine. HTML text and focus are functional. */
 :root{--paper:#f5f0e6;--ink:#302b24}
-body{background:#e4ddcd;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+body{background:#e4ddcd;color:var(--ink);font-family:system-ui,sans-serif}
 main{max-width:1480px;background-color:var(--paper);background-image:var(--ui-paper);background-size:140px 100px;box-shadow:none;border:none;padding:14px;gap:10px}
 header,footer,#mission{border:none;background-image:var(--ui-rule);background-size:100% 8px;background-position:bottom;background-repeat:no-repeat;padding-bottom:12px}
-h1{font:800 clamp(22px,3vw,34px)/1 Georgia,serif;letter-spacing:.03em}
-h2,h3{font-family:Georgia,serif;letter-spacing:.01em;text-transform:none}
+h1{font:800 clamp(22px,3vw,34px)/1 system-ui,sans-serif;letter-spacing:.03em}
+h2,h3{font-family:system-ui,sans-serif;letter-spacing:.01em;text-transform:none}
 h2{font-size:16px;border:none;background:var(--ui-rule) left bottom/100% 7px no-repeat;padding-bottom:7px}
 h3{font-size:16px;margin:0}
 .battle{grid-template-columns:220px minmax(0,1fr) 190px;gap:12px}
@@ -18,16 +18,17 @@ button:not(#board button):hover:not(:disabled),button:not(#board button)[aria-pr
 #guide,#reward,.unit-reference{background-image:var(--ui-panel);background-color:transparent}
 #campaign .complete{background-image:var(--ui-active),var(--ui-shade);background-color:transparent}
 #campaign .current{font-weight:bold}
-#board{max-height:none;aspect-ratio:9/7;border:0;background-image:var(--ui-panel),var(--marker-field);background-size:100% 100%;box-shadow:none}
+#board,#board[data-layout]{max-height:none;aspect-ratio:9/7;border:0;background-image:var(--ui-panel),var(--marker-field);background-size:100% 100%;box-shadow:none}
 #board button{border:0;box-shadow:none;outline-offset:-3px;background-image:var(--ui-grid);background-size:100% 100%;background-color:transparent}
 #board button.rock{background-image:var(--marker-debris),var(--ui-grid);background-size:88% 88%,100% 100%;background-position:center;background-repeat:no-repeat}
 #board button.zone{box-shadow:none;background-image:var(--ui-grid);background-color:transparent}
 #board button.zone.friendly{background-image:var(--ui-grid),var(--ui-shade);background-color:transparent}
 #board button.zone.enemy{background-image:var(--ui-grid),var(--ui-rust);background-color:transparent}
 #board button.legal,#board button.compatible,#board button.selected{background-image:var(--ui-active),var(--ui-grid);box-shadow:none;outline:none}
-#board button.target{background-image:var(--ui-cross),var(--ui-grid);box-shadow:none}
+#board button.zone.legal,#board button.zone.compatible,#board button.zone.selected{background-image:var(--ui-active),var(--ui-grid);background-color:transparent}
+#board button.target,#board button.zone.target{background-image:var(--ui-cross),var(--ui-grid);box-shadow:none}
 #board button:focus-visible,button:not(#board button):focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #275d81;outline-offset:-2px}
-#board .tag{background:#f5f0e6e8;border:0;text-shadow:none;font:700 clamp(8px,1vw,12px)/1.1 Georgia,serif;bottom:2px}
+#board .tag{background:#f5f0e6e8;border:0;text-shadow:none;font:700 clamp(8px,1vw,12px)/1.1 system-ui,sans-serif;bottom:2px}
 #board .zone-label,#board button.target .preview{background:#f5f0e6e8;border:0;color:#3d3426}
 #hand{gap:4px}
 #hand button{padding:6px 4px;background-image:var(--ui-button);background-color:transparent;border:0;box-shadow:none}
