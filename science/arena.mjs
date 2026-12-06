@@ -9,6 +9,25 @@ export const CLASSES=Object.freeze({
 });
 // Registered abstract board layouts; default preserves SCI03 exactly.
 export const LAYOUTS=Object.freeze(['original','open','channels','islands']);
+// Fictional specialisations, not biological mechanisms. Each has a real downside.
+export const MUTATION_BUDGET=2;
+export const MUTATIONS=Object.freeze(Object.fromEntries(Object.entries({
+ none:{name:'Unmodified',cost:0,description:'Original class profile'},
+ stride:{name:'Stride',cost:1,move:1,hp:-2,description:'+1 movement, -2 HP'},
+ bastion:{name:'Bastion',cost:1,hp:2,attack:-1,description:'+2 HP, -1 base strike'},
+ reach:{name:'Reach',cost:1,range:1,hp:-2,description:'+1 range, -2 HP'},
+ surge:{name:'Surge',cost:1,attack:1,hp:-2,description:'+1 base strike, -2 HP'},
+ anchor:{name:'Anchor',cost:1,guard:2,range:-1,description:'+2 guard, -1 range (minimum 1); specialist only'},
+ relay:{name:'Relay',cost:1,zone:1,hp:-2,description:'Counts twice for zone control, -2 HP'}
+}).map(([k,v])=>[k,Object.freeze(v)])));
+export const mutationAllowed=(cls,m)=>Object.hasOwn(MUTATIONS,m)&&(m!=='anchor'||cls==='X');
+export function profile(u){
+ const b=CLASSES[u.cls],m=MUTATIONS[u.mutation||'none'];
+ return {hp:b.hp+(m.hp||0),move:b.move+(m.move||0),range:b.range+(m.range||0),attack:b.attack+(m.attack||0),guard:2+(m.guard||0),zone:1+(m.zone||0)};
+}
+export function validMutations(rosters,mutations){
+ return Array.isArray(mutations)&&mutations.length===2&&mutations.every((r,i)=>Array.isArray(r)&&r.length===3&&r.every((m,j)=>mutationAllowed(rosters[i][j],m))&&r.reduce((a,m)=>a+MUTATIONS[m].cost,0)<=MUTATION_BUDGET);
+}
 export const ORDERS=Object.freeze({move:1,strike:1,guard:1,pass:0});
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 export const key=(x,y)=>x+','+y;
@@ -18,22 +37,23 @@ export const living=s=>s.units.filter(u=>u.hp>0);
 export const at=(s,x,y)=>living(s).find(u=>u.x===x&&u.y===y);
 const open=(s,x,y)=>inside(x,y)&&!s.rocks.includes(key(x,y))&&!at(s,x,y);
 export const unit=(s,id)=>living(s).find(u=>u.id===id);
-export const damage=(a,b)=>Math.max(1,CLASSES[a.cls].attack+MATRIX[LABELS.indexOf(a.cls)][LABELS.indexOf(b.cls)]/2);
-export function createArena({seed=101,rosters=[['S','H','X'],['S','H','X']],first=0,layout='original'}={}){
+export const damage=(a,b)=>Math.max(1,profile(a).attack+MATRIX[LABELS.indexOf(a.cls)][LABELS.indexOf(b.cls)]/2);
+export function createArena({seed=101,rosters=[['S','H','X'],['S','H','X']],first=0,layout='original',mutations=[['none','none','none'],['none','none','none']]}={}){
  if(!LAYOUTS.includes(layout)||![0,1].includes(first)||!Number.isSafeInteger(seed)||!Array.isArray(rosters)||rosters.length!==2||rosters.some(r=>!Array.isArray(r)||r.length!==3||r.some(c=>!Object.hasOwn(CLASSES,c))))throw new RangeError('Invalid arena configuration');
+ if(!validMutations(rosters,mutations))throw new RangeError('Invalid mutation loadout');
  const random=rng(seed);
  const rows=[1,3,5],rockRow=random()<.5?2:4;
- const units=rosters.flatMap((roster,side)=>roster.map((cls,i)=>({id:side+'-'+i,side,cls,x:side?7:1,y:rows[i],hp:CLASSES[cls].hp,guard:0,moved:false,acted:false})));
+ const units=rosters.flatMap((roster,side)=>roster.map((cls,i)=>({id:side+'-'+i,side,cls,x:side?7:1,y:rows[i],mutation:mutations[side][i],hp:profile({cls,mutation:mutations[side][i]}).hp,guard:0,moved:false,acted:false})));
  const rocks=layout==='original'?[key(3,rockRow),key(5,HEIGHT-1-rockRow)]:layout==='open'?[]:layout==='channels'?['3,1','3,2','5,4','5,5']:['3,0','3,4','5,2','5,6'];
  return {seed,layout,units,rocks,zones:[{x:4,y:1},{x:4,y:3},{x:4,y:5}],score:[0,0],round:1,first,active:first,turns:0,cp:BUDGET,winner:null,reason:null,log:[],stats:[0,1].map(()=>({moves:0,strikes:0,guards:0,spent:0,unused:0,turns:0}))};
 }
 export function reachable(s,u){
  const seen=new Map([[key(u.x,u.y),0]]),q=[{x:u.x,y:u.y,d:0}];
- for(let i=0;i<q.length;i++){const p=q[i];if(p.d>=CLASSES[u.cls].move)continue;for(const [dx,dy] of dirs){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!seen.has(k)&&open(s,x,y)){seen.set(k,p.d+1);q.push({x,y,d:p.d+1});}}}
+ for(let i=0;i<q.length;i++){const p=q[i];if(p.d>=profile(u).move)continue;for(const [dx,dy] of dirs){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!seen.has(k)&&open(s,x,y)){seen.set(k,p.d+1);q.push({x,y,d:p.d+1});}}}
  return q.slice(1).map(({x,y})=>({x,y}));
 }
 export function zoneControl(s,z){
- const counts=[0,0];for(const u of living(s))if(distance(u,z)<=1)counts[u.side]++;
+ const counts=[0,0];for(const u of living(s))if(distance(u,z)<=1)counts[u.side]+=profile(u).zone;
  return counts[0]>counts[1]?0:counts[1]>counts[0]?1:null;
 }
 export function legalActions(s){
@@ -42,7 +62,7 @@ export function legalActions(s){
  for(const u of living(s).filter(u=>u.side===s.active)){
   if(!u.moved)for(const p of reachable(s,u))out.push({kind:'move',unit:u.id,...p});
   if(!u.acted){
-   for(const v of living(s).filter(v=>v.side!==u.side&&distance(v,u)<=CLASSES[u.cls].range))out.push({kind:'strike',unit:u.id,target:v.id});
+   for(const v of living(s).filter(v=>v.side!==u.side&&distance(v,u)<=profile(u).range))out.push({kind:'strike',unit:u.id,target:v.id});
    out.push({kind:'guard',unit:u.id});
   }
  }
@@ -69,7 +89,7 @@ export function apply(s,a){
  }
  const u=unit(s,a.unit);s.cp--;stats.spent++;
  if(a.kind==='move'){u.x=a.x;u.y=a.y;u.moved=true;stats.moves++;s.log.push({round:s.round,side,...a});}
- if(a.kind==='guard'){u.guard=2;u.acted=true;stats.guards++;s.log.push({round:s.round,side,...a});}
+ if(a.kind==='guard'){u.guard=profile(u).guard;u.acted=true;stats.guards++;s.log.push({round:s.round,side,...a});}
  if(a.kind==='strike'){
   const v=unit(s,a.target),raw=damage(u,v),blocked=Math.min(raw,v.guard),dealt=Math.min(v.hp,raw-blocked);
   v.guard-=blocked;v.hp-=dealt;u.acted=true;stats.strikes++;
@@ -82,7 +102,7 @@ export function assertArena(s){
  const alive=living(s);
  if(![0,1].includes(s.active)||!Number.isInteger(s.cp)||s.cp<0||s.cp>BUDGET)throw Error('Command invariant');
  if(new Set(s.units.map(u=>u.id)).size!==s.units.length||new Set(alive.map(u=>key(u.x,u.y))).size!==alive.length)throw Error('Occupancy invariant');
- for(const u of s.units)if(!inside(u.x,u.y)||s.rocks.includes(key(u.x,u.y))||u.hp<0||u.hp>CLASSES[u.cls].hp||u.guard<0||u.guard>2)throw Error('Unit invariant');
+ for(const u of s.units)if(!inside(u.x,u.y)||s.rocks.includes(key(u.x,u.y))||u.hp<0||u.hp>profile(u).hp||u.guard<0||u.guard>profile(u).guard)throw Error('Unit invariant');
  if(s.round<1||s.round>ROUND_LIMIT||s.score.some(v=>!Number.isInteger(v)||v<0))throw Error('Score invariant');
  return true;
 }
@@ -93,7 +113,7 @@ export function baseline(s,random=()=>0){
   if(a.kind==='pass')return {a,v:-1};
   const u=unit(s,a.unit),enemies=living(s).filter(v=>v.side!==u.side);
   if(a.kind==='strike'){const v=unit(s,a.target),d=Math.min(v.hp,Math.max(0,damage(u,v)-v.guard));return {a,v:2*d+(d===v.hp?4:0)};}
-  if(a.kind==='guard')return {a,v:enemies.some(v=>distance(v,u)<=CLASSES[v.cls].range)?1.5:-.5};
+  if(a.kind==='guard')return {a,v:enemies.some(v=>distance(v,u)<=profile(v).range)?1.5:-.5};
   const before=Math.min(...s.zones.map(z=>distance(u,z))),after=Math.min(...s.zones.map(z=>distance(a,z)));
   const contest=s.zones.some(z=>distance(a,z)<=1&&distance(u,z)>1&&zoneControl(s,z)!==u.side);
   return {a,v:2*(before-after)+(contest?2:0)-.1};
@@ -101,8 +121,8 @@ export function baseline(s,random=()=>0){
  const max=Math.max(...scored.map(x=>x.v)),ties=scored.filter(x=>Math.abs(x.v-max)<1e-9);
  return ties[Math.floor(random()*ties.length)].a;
 }
-export function runArena({seed=101,rosters,first=0,layout='original',policies=[baseline,baseline]}={}){
- const s=createArena({seed,rosters,first,layout}),random=rng(seed);
+export function runArena({seed=101,rosters,first=0,layout='original',mutations,policies=[baseline,baseline]}={}){
+ const s=createArena({seed,rosters,first,layout,mutations}),random=rng(seed);
  let actions=0;while(s.winner===null){const a=policies[s.active](s,random);if(!apply(s,a))throw Error('Policy chose illegal action');assertArena(s);if(++actions>ROUND_LIMIT*2*(BUDGET+1))throw Error('Action limit exceeded');}
  return s;
 }
