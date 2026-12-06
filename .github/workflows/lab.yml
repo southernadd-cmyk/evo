@@ -88,9 +88,11 @@ jobs:
           grep -q 'Stylised multiple fission' /tmp/evo-atlas-dom.html
           grep -q 'Source-derived marker body' /tmp/evo-atlas-dom.html
           grep -q 'generated-art/manifest.json' /tmp/evo-atlas-dom.html
+  construct:
+    uses: ./.github/workflows/construct3.yml
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: test
+    needs: [test, construct]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -107,6 +109,14 @@ jobs:
         with:
           name: microscopy-art-${{ github.run_id }}-${{ github.run_attempt }}
           path: science/generated-art
+      - uses: actions/download-artifact@v4
+        with:
+          name: EVO-Construct3-Web
+          path: construct-web
+      - uses: actions/download-artifact@v4
+        with:
+          name: EVO-Construct3-source
+          path: construct-source
       - name: Stage game
         run: |
           mkdir site
@@ -114,6 +124,9 @@ jobs:
           mkdir -p site/science
           cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css science/algoart-marker.mjs science/marker-art.mjs science/identities.mjs science/marker-interface.css science/traits.mjs science/lineage-layout.css site/science/
           cp -r science/generated-art site/science/
+          mkdir -p site/construct site/downloads
+          cp -r construct-web/. site/construct/
+          cp construct-source/EVO-Construct3.c3p site/downloads/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
