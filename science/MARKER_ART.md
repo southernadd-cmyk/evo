@@ -1,0 +1,8 @@
+# SCI07d — PROPORTION PIECE marker art
+Actual original source: [js/marker.js](https://github.com/southernadd-cmyk/algoart/blob/main/js/marker.js) blob e87f6cad3a027e02286a8f0fceaf9c6faedd0cbf; [js/random.js](https://github.com/southernadd-cmyk/algoart/blob/main/js/random.js) blob 6c59755ee2ce8f95ac1bebb153b849b86fffd7ce. Both source files are copied verbatim inside an isolated module-local window, with TAU supplied by the adapter. Original ALGO/ART repository is unchanged. The artist requested reuse of his renderer.
+
+EVO supplies paths and pen settings; ALGO/ART supplies seeded wobble, pressure, overdraw, alpha, dry breaks and SVG recording. The adapter serializes those native recorded paths, not a separate approximation of the stroke algorithm. This is the vector export path, not a complete reproduction of all ALGO/ART materials or composition engines. No golden-ratio constraints are imposed on scientific forms.
+
+All three organism classes, qualitative reproduction panels, order-card symbols, reward-card art, board washes, debris, zone rings and panel accents use these marks. Text, keyboard focus and hit targets are ordinary accessible HTML. Original SEM photograph and mask remain inspectable; the specialist uses the annotated polygon from its manifest, not photo pixels. Other body shapes are illustrative. No biological parameters or gameplay rules changed.
+
+Native source code was inspected. Tests verify deterministic rendering, provenance markers, source outline use and initial browser rendering. Manual screenshot review and mobile legibility remain necessary. The gameplay redesign (distinct unit abilities, evolution every turn and different stage mechanics) remains separate.
