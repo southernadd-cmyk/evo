@@ -26,6 +26,7 @@ export const CARDS={
  split:card('Rapid division','defend',2,'Recover 7 health; no reward draw.',{heal:7}),
  buffer:card('Osmotic buffer','defend',1,'Block 2; recover 2 health.',{block:2,heal:2})
 };
+export const EON={name:'Primordial',duration:12,hazard:'Oxygen shock',hazardDamage:5};
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 const organism=(id,kind,x,z,hp,damage=0)=>({id,kind,x,z,hp,maxHp:hp,damage,poison:0});
@@ -49,17 +50,17 @@ export function createState(seed=84){const r=rng(seed);
  const a=r()*6.28;life.push(organism('h2','enemy',Math.cos(a)*12,Math.sin(a)*12,16,7));
  const hand=['flagellum','engulf','brace','wall','toxin'];
  const deck=['photo','puncture','evade','cilia','acid','repair','capsule','lysis','mucus','spines','harden','venom','vacuole','burst','counter','receptors','lash','buffer','split','engulf','brace'];
- const s={id:'self',seed,turn:1,hp:30,maxHp:30,energy:3,evo:0,shield:0,evade:false,counter:0,repel:0,x:0,z:0,moved:false,traits:[],hand,deck,discard:[],life,draws:0,events:[],message:'Predators are hunting. Choose a card or move away.'};planIntents(s);return s;
+ const s={id:'self',seed,turn:1,completed:0,phase:'playing',hp:30,maxHp:30,energy:3,evo:0,shield:0,evade:false,counter:0,repel:0,x:0,z:0,moved:false,traits:[],hand,deck,discard:[],life,draws:0,events:[],message:'Predators are hunting. Choose a card or move away.'};planIntents(s);return s;
 }
 function draw(s){if(s.hand.length>=5)return false;if(!s.deck.length){s.deck=s.discard.splice(0).reverse();}if(!s.deck.length)return false;s.hand.push(s.deck.shift());return true;}
 function reward(s){if(s.draws<2&&draw(s))s.draws++;}
-function heal(s,n){const old=s.hp;s.hp=Math.min(s.maxHp,s.hp+n);return s.hp-old;}
+function heal(s,n){if(s.hp<=0)return 0;const old=s.hp;s.hp=Math.min(s.maxHp,s.hp+n);return s.hp-old;}
 function pushAway(a,b,amount){const d=distance(a,b);if(d>.001){b.x=clamp(b.x+(b.x-a.x)/d*amount);b.z=clamp(b.z+(b.z-a.z)/d*amount);}}
 function approach(a,b,amount){const d=distance(a,b);if(d>.001){const k=Math.min(1,amount/d);a.x=clamp(a.x+(b.x-a.x)*k);a.z=clamp(a.z+(b.z-a.z)*k);}}
 function record(s,e){s.events.push(e);}
-export function move(s,x,z){if(s.hp<=0||s.moved||!Number.isFinite(x)||!Number.isFinite(z))return false;const reach=3.4+(s.traits.includes('flagellum')?2:0)+(s.traits.includes('cilia')?1:0);if(Math.hypot(x-s.x,z-s.z)<.1)return false;approach(s,{x,z},reach);s.moved=true;s.message='Moved. Incoming attacks can miss if you leave their reach.';s.events=[];return true;}
+export function move(s,x,z){if(s.phase!=='playing'||s.hp<=0||s.moved||!Number.isFinite(x)||!Number.isFinite(z))return false;const reach=3.4+(s.traits.includes('flagellum')?2:0)+(s.traits.includes('cilia')?1:0);if(Math.hypot(x-s.x,z-s.z)<.1)return false;approach(s,{x,z},reach);s.moved=true;s.message='Moved. Incoming attacks can miss if you leave their reach.';s.events=[];return true;}
 function killReward(s,t){const points=t.kind==='enemy'?8:3;s.evo+=points;heal(s,4+(s.traits.includes('vacuole')?3:0));return points;}
-export function play(s,index,targetId){const key=s.hand[index],c=CARDS[key];if(!c||s.hp<=0||s.energy<c.cost)return false;if(!hasRequirement(s,c)){s.message='Requires '+CARDS[c.requires].name+'.';return false;}let target;if(c.kind==='attack'){target=s.life.find(x=>x.id===targetId&&x.hp>0&&x.kind!=='food');if(!target||distance(s,target)>attackRange(s,c)){s.message='Select a living target within '+attackRange(s,c)+' body lengths.';return false;}}if(c.kind==='evolve'&&s.traits.includes(key))return false;s.events=[];s.energy-=c.cost;s.hand.splice(index,1);
+export function play(s,index,targetId){const key=s.hand[index],c=CARDS[key];if(!c||s.phase!=='playing'||s.hp<=0||s.energy<c.cost)return false;if(!hasRequirement(s,c)){s.message='Requires '+CARDS[c.requires].name+'.';return false;}let target;if(c.kind==='attack'){target=s.life.find(x=>x.id===targetId&&x.hp>0&&x.kind!=='food');if(!target||distance(s,target)>attackRange(s,c)){s.message='Select a living target within '+attackRange(s,c)+' body lengths.';return false;}}if(c.kind==='evolve'&&s.traits.includes(key))return false;s.events=[];s.energy-=c.cost;s.hand.splice(index,1);
  if(c.kind==='evolve'){s.traits.push(key);s.message=c.name+' acquired permanently.';return true;}
  s.discard.push(key);
  if(c.kind==='defend'){s.shield+=c.block||0;s.evade=s.evade||!!c.evade;s.counter+=c.counter||0;s.repel=Math.max(s.repel,c.repel||0);const recovered=heal(s,c.heal||0);s.message=c.name+(recovered?' · recovered '+recovered+' health':' · defence ready');return true;}
@@ -67,9 +68,9 @@ export function play(s,index,targetId){const key=s.hand[index],c=CARDS[key];if(!
  record(s,{kind:'hit',from:'self',to:target.id,damage,killed:!target.hp,card:key});
  if(!target.hp){const points=killReward(s,target);s.message=c.name+' · '+damage+' damage · consumed prey · +'+points+' EVO';}else s.message=c.name+' · '+damage+' damage · '+target.hp+' health left';reward(s);return true;
 }
-export function feed(s,id){const t=s.life.find(o=>o.id===id&&o.kind==='food'&&o.hp>0);if(!t||distance(s,t)>2||s.hp<=0)return false;t.hp=0;const n=heal(s,4+(s.traits.includes('vacuole')?3:0));s.message='Absorbed nutrients · +'+n+' health';s.events=[];return true;}
-export function rest(s){if(s.hp<=0||s.energy<1||s.hand.length>=5||(!s.deck.length&&!s.discard.length))return false;s.energy--;draw(s);s.events=[];s.message='Recovered one card.';return true;}
-export function advance(s){if(s.hp<=0)return false;s.events=[];let defended=false;
+export function feed(s,id){const t=s.life.find(o=>o.id===id&&o.kind==='food'&&o.hp>0);if(s.phase!=='playing'||!t||distance(s,t)>2||s.hp<=0)return false;t.hp=0;const n=heal(s,4+(s.traits.includes('vacuole')?3:0));s.message='Absorbed nutrients · +'+n+' health';s.events=[];return true;}
+export function rest(s){if(s.phase!=='playing'||s.hp<=0||s.energy<1||s.hand.length>=5||(!s.deck.length&&!s.discard.length))return false;s.energy--;draw(s);s.events=[];s.message='Recovered one card.';return true;}
+export function advance(s){if(s.phase!=='playing'||s.hp<=0)return false;s.events=[];let defended=false;
  // Poison resolves first; the player receives credit only for their own lethal toxin.
  for(const o of alive(s)){if(o.poison>0){const damage=Math.min(o.hp,o.poison);o.hp-=damage;o.poison=0;record(s,{kind:'poison',from:o.poisonOwner,to:o.id,damage,killed:!o.hp});if(!o.hp&&o.poisonOwner==='self')killReward(s,o);}}
  // Predators resolve the visible intent they committed to before the player acted.
@@ -84,6 +85,6 @@ export function advance(s){if(s.hp<=0)return false;s.events=[];let defended=fals
  for(const o of alive(s).filter(o=>o.kind==='prey')){const threat=nearest(o,[...alive(s).filter(p=>p.kind==='enemy'),...(s.hp>0?[s]:[])]);if(threat&&distance(o,threat)<5)pushAway(threat,o,1.5);else{const food=nearest(o,s.life.filter(p=>p.kind==='food'&&p.hp>0));if(food){approach(o,food,.8);if(distance(o,food)<.9){food.hp=0;o.hp=Math.min(o.maxHp,o.hp+1);}}}}
  if(defended)reward(s);
  const loss=s.events.filter(e=>e.to==='self').reduce((sum,e)=>sum+e.damage,0),blocked=s.events.filter(e=>e.to==='self').reduce((sum,e)=>sum+(e.blocked||0),0),npcKills=s.events.filter(e=>e.killed&&e.from!=='self'&&e.to!=='self').length;
- s.hp=Math.max(0,s.hp-1);s.shield=0;s.evade=false;s.counter=0;s.repel=0;s.turn++;s.energy=maxEnergy(s);s.moved=false;s.draws=0;planIntents(s);
- s.message=s.hp===0?'Your lineage has become extinct.':[loss?'Predators hit you for '+loss:blocked?'Blocked '+blocked+' damage':'No incoming damage',npcKills?npcKills+' prey consumed by predators':'','Metabolism −1 HP'].filter(Boolean).join(' · ');return true;
+ s.hp=Math.max(0,s.hp-1);s.completed++;if(s.completed===EON.duration&&s.hp>0){const damage=Math.min(s.hp,Math.max(0,EON.hazardDamage-(s.traits.includes('wall')?2:0)-(s.traits.includes('capsule')?1:0)));s.hp-=damage;record(s,{kind:'hazard',from:'environment',to:'self',damage,killed:!s.hp});}if(s.hp<=0)s.phase='extinct';else if(s.completed>=EON.duration)s.phase='complete';s.shield=0;s.evade=false;s.counter=0;s.repel=0;s.turn=Math.min(EON.duration,s.turn+1);s.energy=maxEnergy(s);s.moved=false;s.draws=0;planIntents(s);
+ s.message=s.hp===0?'Your lineage has become extinct.':s.phase==='complete'?'Oxygen shock survived. Primordial eon complete.':[loss?'Predators hit you for '+loss:blocked?'Blocked '+blocked+' damage':'No incoming damage',npcKills?npcKills+' prey consumed by predators':'','Metabolism −1 HP'].filter(Boolean).join(' · ');return true;
 }
