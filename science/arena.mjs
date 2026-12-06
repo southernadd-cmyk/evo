@@ -7,6 +7,8 @@ export const CLASSES=Object.freeze({
  H:Object.freeze({name:'Heavy',hp:7,move:1,range:1,attack:2}),
  X:Object.freeze({name:'Specialist',hp:4,move:1,range:2,attack:2})
 });
+// Registered abstract board layouts; default preserves SCI03 exactly.
+export const LAYOUTS=Object.freeze(['original','open','channels','islands']);
 export const ORDERS=Object.freeze({move:1,strike:1,guard:1,pass:0});
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 export const key=(x,y)=>x+','+y;
@@ -17,12 +19,13 @@ export const at=(s,x,y)=>living(s).find(u=>u.x===x&&u.y===y);
 const open=(s,x,y)=>inside(x,y)&&!s.rocks.includes(key(x,y))&&!at(s,x,y);
 export const unit=(s,id)=>living(s).find(u=>u.id===id);
 export const damage=(a,b)=>Math.max(1,CLASSES[a.cls].attack+MATRIX[LABELS.indexOf(a.cls)][LABELS.indexOf(b.cls)]/2);
-export function createArena({seed=101,rosters=[['S','H','X'],['S','H','X']],first=0}={}){
- if(![0,1].includes(first)||!Number.isSafeInteger(seed)||!Array.isArray(rosters)||rosters.length!==2||rosters.some(r=>!Array.isArray(r)||r.length!==3||r.some(c=>!Object.hasOwn(CLASSES,c))))throw new RangeError('Invalid arena configuration');
+export function createArena({seed=101,rosters=[['S','H','X'],['S','H','X']],first=0,layout='original'}={}){
+ if(!LAYOUTS.includes(layout)||![0,1].includes(first)||!Number.isSafeInteger(seed)||!Array.isArray(rosters)||rosters.length!==2||rosters.some(r=>!Array.isArray(r)||r.length!==3||r.some(c=>!Object.hasOwn(CLASSES,c))))throw new RangeError('Invalid arena configuration');
  const random=rng(seed);
  const rows=[1,3,5],rockRow=random()<.5?2:4;
  const units=rosters.flatMap((roster,side)=>roster.map((cls,i)=>({id:side+'-'+i,side,cls,x:side?7:1,y:rows[i],hp:CLASSES[cls].hp,guard:0,moved:false,acted:false})));
- return {seed,units,rocks:[key(3,rockRow),key(5,HEIGHT-1-rockRow)],zones:[{x:4,y:1},{x:4,y:3},{x:4,y:5}],score:[0,0],round:1,first,active:first,turns:0,cp:BUDGET,winner:null,reason:null,log:[],stats:[0,1].map(()=>({moves:0,strikes:0,guards:0,spent:0,unused:0,turns:0}))};
+ const rocks=layout==='original'?[key(3,rockRow),key(5,HEIGHT-1-rockRow)]:layout==='open'?[]:layout==='channels'?['3,1','3,2','5,4','5,5']:['3,0','3,4','5,2','5,6'];
+ return {seed,layout,units,rocks,zones:[{x:4,y:1},{x:4,y:3},{x:4,y:5}],score:[0,0],round:1,first,active:first,turns:0,cp:BUDGET,winner:null,reason:null,log:[],stats:[0,1].map(()=>({moves:0,strikes:0,guards:0,spent:0,unused:0,turns:0}))};
 }
 export function reachable(s,u){
  const seen=new Map([[key(u.x,u.y),0]]),q=[{x:u.x,y:u.y,d:0}];
@@ -98,8 +101,8 @@ export function baseline(s,random=()=>0){
  const max=Math.max(...scored.map(x=>x.v)),ties=scored.filter(x=>Math.abs(x.v-max)<1e-9);
  return ties[Math.floor(random()*ties.length)].a;
 }
-export function runArena({seed=101,rosters,first=0,policies=[baseline,baseline]}={}){
- const s=createArena({seed,rosters,first}),random=rng(seed);
+export function runArena({seed=101,rosters,first=0,layout='original',policies=[baseline,baseline]}={}){
+ const s=createArena({seed,rosters,first,layout}),random=rng(seed);
  let actions=0;while(s.winner===null){const a=policies[s.active](s,random);if(!apply(s,a))throw Error('Policy chose illegal action');assertArena(s);if(++actions>ROUND_LIMIT*2*(BUDGET+1))throw Error('Action limit exceeded');}
  return s;
 }
