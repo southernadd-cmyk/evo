@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EVO — Tactical laboratory</title><link rel="stylesheet" href="arena.css"></head><body><main>
+<header><div><small>EVO / SCI03</small><h1>Territory trial</h1></div><div id="score"></div><button id="restart">Restart</button></header>
+<div class="battle"><aside><h2>Orders</h2><p>Control three zones. First to seven points wins; eliminate all opposing troops to win immediately.</p><p>Four command points per turn. Each troop can move once and strike or guard once.</p><div id="detail"></div><button id="guard">Guard · 1 CP</button><button id="end">End turn</button><p class="key">S beats H · H beats X · X beats S</p></aside><section><div id="board" role="group" aria-label="Tactical arena"></div><p id="message" role="status" aria-live="polite"></p></section><aside><h2>Field log</h2><ol id="log"></ol></aside></div>
+<footer><span>Abstract combat research prototype · provisional values · no biological simulation</span><a href="../">Previous EVO prototype</a></footer>
+</main><script type="module" src="arena-ui.mjs"></script></body></html>
