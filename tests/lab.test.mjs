@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CARDS,HABITATS,createState,reachable,move,feed,rest,play,plan,endTurn,canReproduce,reproduce,routes,chooseRoute,mutationOffers,buyMutation} from '../rules.mjs';
 const fresh=()=>createState(84);
-test('seeded starts are reproducible; objective and basic cards are present',()=>{const s=fresh();assert.deepEqual(s,fresh());assert.equal(s.habitat.goal,5);assert.equal(s.hand.length,5);assert.equal(Object.keys(CARDS).length,18);});
+test('seeded starts are reproducible; objective and basic cards are present',()=>{const s=fresh();assert.deepEqual(s,fresh());assert.equal(s.habitat.goal,5);assert.equal(s.hand.length,5);assert.equal(Object.keys(CARDS).length,19);});
 test('movement respects adjacency, occupancy, rocks and one free move',()=>{const s=fresh();assert.equal(move(s,2,3),false);assert.equal(move(s,1,3),true);assert.equal(move(s,2,3),false);s.x=3;s.y=3;assert.equal(reachable(s,1).has('4,3'),false);});
 test('finite nutrients provide biomass and EVO; feeding costs energy',()=>{const s=fresh();assert.equal(feed(s,1,3),true);assert.equal(feed(s,1,3),true);assert.equal(feed(s,1,3),false);assert.equal(s.biomass,2);assert.equal(s.evo,2);assert.equal(s.energy,1);});
 test('mutation permanently changes lineage and unlocks new reusable actions',()=>{const s=fresh();assert.equal(play(s,s.hand.indexOf('flagellum')),true);assert.deepEqual(s.traits,['flagellum']);assert.ok(!s.discard.includes('flagellum'));assert.equal(rest(s),true);assert.ok(s.hand.includes('swim'));assert.equal(play(s,s.hand.indexOf('swim'),{x:3,y:3}),false);assert.equal(play(s,s.hand.indexOf('swim'),{x:2,y:3}),true);assert.equal(s.x,2);assert.ok(s.discard.includes('swim'));});
