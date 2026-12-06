@@ -1,6 +1,6 @@
 import {ATLAS,sprite,reproduction,prepareMicroArt} from './micro-art.mjs';
-import {applyMarkerSurfaces} from './marker-art.mjs';
-applyMarkerSurfaces(document.documentElement);
+import {applyMarkerSurfaces,applyMarkerInterface} from './marker-art.mjs';
+applyMarkerSurfaces(document.documentElement);applyMarkerInterface(document.documentElement);
 const root=document.getElementById('specimens');
 const derived=await prepareMicroArt();
 for(const [cls,a] of Object.entries(ATLAS)){

@@ -1,6 +1,6 @@
 // SCI04: fuzzy policy for a fictional abstract board game; no biological model.
 // Fixed antecedents, bounded genetically tuned rule weights (zero-order weighted rule scores).
-import {legalActions,living,unit,distance,damage,profile,zoneControl} from './arena.mjs';
+import {legalActions,living,unit,distance,damage,profile,zoneControl,strikeOutcome,guardRecipients} from './arena.mjs';
 export const RULES=Object.freeze(['strike','finish','counter','advance','claim','hold','guard','retreat','approach','pass']);
 export const DEFAULT=Object.freeze([2.5,3,1,2,3,1,2,2,1,.15]);
 export const clamp=x=>Math.max(0,Math.min(1,x));
@@ -21,11 +21,11 @@ export function explain(s,a,w=DEFAULT){
  const danger=threat(u,u,foes),weak=low(u.hp/profile(u).hp);
  const owns=s.zones.some(z=>distance(z,u)<=1&&zoneControl(s,z)===u.side);
  if(a.kind==='strike'){
- const v=unit(s,a.target),raw=damage(u,v),d=Math.min(v.hp,Math.max(0,raw-v.guard));
+ const v=unit(s,a.target),{raw,dealt:d}=strikeOutcome(s,u,v);
  f[0]=high(d/3);f[1]=and(high(d/Math.max(1,v.hp)),high(d/2));
  f[2]=and(high((raw-1)/2),high(d/2));
  }else if(a.kind==='guard'){
- f[5]=and(owns?1:0,danger);f[6]=Math.max(and(danger,weak),and(danger,mid(u.hp/profile(u).hp)),.4*danger);
+ f[5]=and(owns?1:0,danger);f[6]=Math.max(and(danger,weak),and(danger,mid(u.hp/profile(u).hp)),.4*danger,clamp(guardRecipients(s,u).length*.6));
  }else if(a.kind==='move'){
  const targets=s.zones.filter(z=>zoneControl(s,z)!==u.side);
  const zones=targets.length?targets:s.zones;

@@ -4,7 +4,8 @@ import {createLineage,finishBattle,lineageOffers,lineageReward,nextLineage,valid
 import {CHAMPION} from './champion.mjs';
 import {SAVE_KEY,objective,orderHint,strikePreview,describeOrder,battleRandom,encodeSave,decodeSave,GUIDE,guideAfter} from './playability.mjs';
 import {ATLAS,sprite,reproduction,prepareMicroArt} from './micro-art.mjs';
-import {cardMark,applyMarkerSurfaces} from './marker-art.mjs';
+import {cardMark,applyMarkerSurfaces,applyMarkerInterface} from './marker-art.mjs';
+import {IDENTITIES,unitSummary} from './identities.mjs';
 const $=id=>document.getElementById(id),enemy=cardPolicy(CHAMPION);
 let c,s,selected,card,random,message,deploy=[],layout='original',guide=0,guideHidden=false,flash=null;
 function fresh(){c=createLineage();deploy=[];layout='original';guide=0;guideHidden=false;start();}
@@ -54,15 +55,37 @@ function mission(){
  $('objective').textContent=c.phase==='battle'?'Goal: '+o.goal+' territory points · '+o.remaining[0]+' needed · zones held '+o.held[0]+' / '+o.held[1]+' · '+o.roundsLeft+' rounds left':c.phase==='won'?'Campaign complete — three victories':c.phase==='lost'?'Campaign ended — start a new run to try again':'Battle won — choose how your lineage progresses';
  $('guide').hidden=guideHidden||c.phase==='won'||c.phase==='lost';$('show-guide').hidden=!guideHidden||c.phase==='won'||c.phase==='lost';$('guide-text').textContent=GUIDE[guide];$('order-hint').textContent=c.phase==='battle'?orderHint(s,selected,card):'';
 }
+function renderRoster(){
+ const roster=$('unit-roster');
+ roster.replaceChildren(...Object.entries(IDENTITIES).map(([cls,i])=>{
+ const item=document.createElement('details');item.className='unit-reference';
+ const old=roster.querySelector('[data-class="'+cls+'"]');item.open=old?.open||false;item.dataset.class=cls;
+ const head=document.createElement('summary');head.innerHTML=sprite(cls,0,'reference-'+cls)+'<span><strong>'+CLASSES[cls].name+'</strong><small>'+i.role+'</small><b>'+i.ability+'</b></span>';item.append(head);
+ for(const [title,value] of [['Ability',i.rule],['Strength',i.strength],['Weakness',i.weakness],['How to use',i.use],['Mutation choices',i.paths]]){
+ const p=document.createElement('p'),b=document.createElement('strong');b.textContent=title+': ';p.append(b,document.createTextNode(value));item.append(p);}
+ const p=document.createElement('p'),q=CLASSES[cls];p.textContent='Base: '+q.hp+' HP · move '+q.move+' · range '+q.range+' · attack '+q.attack;item.append(p);
+ return item;}));
+}
+function selectedDetails(u){
+ const el=$('detail');el.replaceChildren();
+ if(!u){el.textContent='Select a friendly organism.';return;}
+ const v=unitSummary(s,u),h=document.createElement('h3');h.textContent=v.name+' — '+v.role;
+ const art=document.createElement('div');art.className='selected-art';art.innerHTML=sprite(u.cls,u.side,'selected-portrait');
+ const stats=document.createElement('p');stats.textContent=v.hp+'/'+v.maxHp+' HP · '+v.guard+' guard · move '+v.move+' · range '+v.range+' · attack '+v.attack;
+ const status=document.createElement('p');status.textContent=v.movesLeft+' movement order'+(v.movesLeft===1?'':'s')+' left · '+(v.actionLeft?'Strike or Guard available':'Strike/Guard used')+' · '+MUTATIONS[u.mutation].name;
+ const ability=document.createElement('p');ability.textContent=v.ability+': '+v.rule+(u.cls==='H'?' ('+v.shieldTargets+' adjacent allies eligible)':'');
+ const tip=document.createElement('p');tip.textContent=v.use;
+ el.append(h,art,stats,status,ability,tip);
+}
 function render(){
  $('score').textContent='BATTLE '+(c.stage+1)+'/3 · LEGION '+s.score[0]+' : '+s.score[1]+' GUARD · ROUND '+s.round+'/'+ROUND_LIMIT+' · '+s.cp+' CP';
  let u=unit(s,selected);if(!u||u.side!==0){selected=null;u=null;}
- $('detail').textContent=u?(c.deployed[Number(u.id.split('-')[1])]||'')+' · '+CLASSES[u.cls].name+' / '+ATLAS[u.cls].name+' · '+u.hp+'/'+profile(u).hp+' HP · move '+profile(u).move+' · range '+profile(u).range+' · '+MUTATIONS[u.mutation].name:'Select a friendly troop.';
+ selectedDetails(u);renderRoster();
  const actions=c.phase==='battle'?cardActions(s):[],chosen=actions.filter(a=>a.card===card&&a.unit===selected);if(card!==null&&!actions.some(a=>a.card===card))card=null;
  $('guard').disabled=!chosen.some(a=>a.kind==='guard');$('end').disabled=c.phase!=='battle';
  $('board').dataset.layout=s.layout;
  const focus=document.activeElement?.dataset?.xy;
- $('board').replaceChildren(...Array.from({length:WIDTH*HEIGHT},(_,i)=>{const x=i%WIDTH,y=Math.floor(i/WIDTH),v=at(s,x,y),z=s.zones.find(z=>z.x===x&&z.y===y),owner=z?zoneControl(s,z):null,b=document.createElement('button'),a=chosen.find(a=>a.kind==='move'&&a.x===x&&a.y===y||a.kind==='strike'&&a.target===v?.id);b.dataset.xy=key(x,y);b.className=(s.rocks.includes(key(x,y))?'rock ':'')+(z?'zone '+(owner===0?'friendly ':owner===1?'enemy ':''):'')+(a?a.kind==='strike'?'target ':'legal ':'')+(v&&v.id===selected?'selected ':'')+(v?.side===0&&card!==null&&actions.some(a=>a.card===card&&a.unit===v.id)?'compatible ':'')+(flash?.kind==='strike'&&v?.id===flash.target?'last-hit ':'')+(flash?.kind==='move'&&v?.id===flash.unit?'last-move ':'');b.innerHTML=(z?'<span class="zone-label">ZONE</span>':'')+(v?art(v)+'<span class="tag">'+v.cls+(v.mutation!=='none'?'*':'')+' '+v.hp+' HP'+(v.guard?' / G'+v.guard:'')+'</span>':'');if(a?.kind==='strike'){const p=strikePreview(s,a);if(p){const tag=document.createElement('span');tag.className='preview';tag.textContent='−'+p.dealt+' HP';b.append(tag);b.title=p.dealt+' damage · '+p.blocked+' blocked · '+p.remaining+' HP after hit';}}b.setAttribute('aria-label',key(x,y)+(z?' control zone':'')+(v?' '+(v.side?'enemy ':'friendly ')+CLASSES[v.cls].name+' '+v.hp+' health':'')+(a?' '+a.kind:''));b.onclick=()=>{if(c.phase!=='battle')return;if(v?.side===0){selected=v.id;render();}else if(a)order(a);};b.onkeydown=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();$('board').querySelector('[data-xy="'+key(x+d[0],y+d[1])+'"]')?.focus();}};return b;}));if(focus)$('board').querySelector('[data-xy="'+focus+'"]')?.focus();
+ $('board').replaceChildren(...Array.from({length:WIDTH*HEIGHT},(_,i)=>{const x=i%WIDTH,y=Math.floor(i/WIDTH),v=at(s,x,y),z=s.zones.find(z=>z.x===x&&z.y===y),owner=z?zoneControl(s,z):null,b=document.createElement('button'),a=chosen.find(a=>a.kind==='move'&&a.x===x&&a.y===y||a.kind==='strike'&&a.target===v?.id);b.dataset.xy=key(x,y);b.className=(s.rocks.includes(key(x,y))?'rock ':'')+(z?'zone '+(owner===0?'friendly ':owner===1?'enemy ':''):'')+(a?a.kind==='strike'?'target ':'legal ':'')+(v&&v.id===selected?'selected ':'')+(v?.side===0&&card!==null&&actions.some(a=>a.card===card&&a.unit===v.id)?'compatible ':'')+(flash?.kind==='strike'&&v?.id===flash.target?'last-hit ':'')+(flash?.kind==='move'&&v?.id===flash.unit?'last-move ':'');b.innerHTML=(z?'<span class="zone-label">ZONE</span>':'')+(v?art(v)+'<span class="tag">'+CLASSES[v.cls].name+(v.mutation!=='none'?'*':'')+' '+v.hp+' HP'+(v.guard?' / G'+v.guard:'')+'</span>':'');if(a?.kind==='strike'){const p=strikePreview(s,a);if(p){const tag=document.createElement('span');tag.className='preview';tag.textContent='−'+p.dealt+' HP';b.append(tag);b.title=p.dealt+' damage · '+p.blocked+' blocked'+(p.pierced?' · '+p.pierced+' guard bypassed':'')+' · '+p.remaining+' HP after hit';}}b.setAttribute('aria-label',key(x,y)+(z?' control zone':'')+(v?' '+(v.side?'enemy ':'friendly ')+CLASSES[v.cls].name+' '+v.hp+' health':'')+(a?' '+a.kind:''));b.onclick=()=>{if(c.phase!=='battle')return;if(v?.side===0){selected=v.id;render();}else if(a)order(a);};b.onkeydown=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();$('board').querySelector('[data-xy="'+key(x+d[0],y+d[1])+'"]')?.focus();}};return b;}));if(focus)$('board').querySelector('[data-xy="'+focus+'"]')?.focus();
  $('hand').replaceChildren(...s.cards[0].hand.map((id,i)=>{const a=CARDS[id],b=document.createElement('button');b.className=card===i?'chosen':'';b.disabled=!actions.some(x=>x.card===i);b.setAttribute('aria-pressed',String(card===i));const eligible=[...new Set(actions.filter(x=>x.card===i).map(x=>CLASSES[unit(s,x.unit).cls].name))];b.title=b.disabled?(a.cost>s.cp?'Not enough command points':'No legal target or compatible troop'):eligible.join(', ');b.innerHTML=cardMark(id)+'<span>'+a.cost+' CP</span><strong>'+a.name+'</strong><span>'+a.kinds.join(' / ')+(a.cls?' · '+a.cls:'')+'</span><small>'+(eligible.length?eligible.join(' / '):a.cost>s.cp?'Not enough CP':'No legal order')+'</small>';b.onclick=()=>{card=card===i?null:i;if(card!==null&&!actions.some(x=>x.card===card&&x.unit===selected))selected=actions.find(x=>x.card===card)?.unit||null;render();};return b;}));
  $('lineage').replaceChildren(...['Population: '+c.population.filter(p=>p.alive).length+'/'+CAPACITY,...c.population.map(p=>p.id+' · '+CLASSES[p.cls].name+' · '+MUTATIONS[p.mutation].name+' · '+(!p.alive?'lost':c.deployed.includes(p.id)?'deployed':'reserve')+' · generation '+p.generation),'Deck: '+c.deck.length+' cards · draw '+s.cards[0].draw.length+' · discard '+s.cards[0].discard.length].map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));
  $('log').replaceChildren(...s.log.slice(-12).reverse().map(e=>{const li=document.createElement('li');li.textContent=(e.kind==='score'?'':e.side===0?'Legion: ':'Guard: ')+describeOrder(s,e);return li;}));
@@ -70,7 +93,7 @@ function render(){
 }
 $('guard').onclick=()=>{const a=cardActions(s).find(a=>a.card===card&&a.unit===selected&&a.kind==='guard');if(a)order(a);};$('end').onclick=end;$('restart').onclick=()=>{if(confirm('Start a new run? Your current lineage will be replaced.'))fresh();};
 $('hide-guide').onclick=()=>{guideHidden=true;mission();};$('show-guide').onclick=()=>{guideHidden=false;mission();};
-applyMarkerSurfaces(document.documentElement);
+applyMarkerSurfaces(document.documentElement);applyMarkerInterface(document.documentElement);
 let restored=null;try{restored=decodeSave(localStorage.getItem(SAVE_KEY));}catch{}
 if(restored){({c,deploy,layout,guide}=restored);start();message='Previous run restored.';$('message').textContent=message;}else fresh();
 prepareMicroArt().then(ready=>{if(ready)render();});

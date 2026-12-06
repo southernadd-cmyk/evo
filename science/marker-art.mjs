@@ -88,3 +88,26 @@ export function applyMarkerSurfaces(root){
  const frame=record('frame',stroke=>stroke([[4,3],[95,4],[97,96],[3,95],[4,3]],'#72644d',{...lineSettings,thickness:1.1,opacity:65}));
  for(const [name,value] of Object.entries({field:uri(900,700,field),debris:uri(100,100,debris),ring:uri(100,100,ring),frame:uri(100,100,frame)}))root.style.setProperty('--marker-'+name,value);
 }
+
+// Draw UI skins with the same native recorded marker passes as the organisms.
+// Normal text and focus rings stay crisp and readable.
+export function applyMarkerInterface(root){
+ const palette={panel:'#786b53',button:'#433e32',active:'#315b4c',danger:'#a94a3d',muted:'#aa9c7f'};
+ const border=(name,col,w=2)=>uri(100,60,record('ui-'+name,stroke=>{
+  stroke([[3,4],[50,3],[97,4],[96,30],[97,56],[48,57],[3,56],[4,29],[3,4]],col,{...lineSettings,thickness:w,wobble:7});
+ }));
+ const rule=uri(100,10,record('rule',stroke=>stroke([[2,5],[36,4],[67,6],[98,5]],palette.panel,{...lineSettings,thickness:1,wobble:3})));
+ const shade=(name,col)=>uri(100,60,record('ui-wash-'+name,stroke=>{
+ for(let i=0;i<8;i++){const y=5+i*7;stroke([[4,y],[35,y-1],[66,y+1],[96,y]],col,{...washSettings,thickness:5,opacity:20,overdraw:1,wobble:8});}
+ }));
+ const grid=uri(100,100,record('grid',stroke=>{stroke([[1,0],[0,50],[1,99]],palette.muted,{...lineSettings,overdraw:1,opacity:55,thickness:.7,wobble:4});stroke([[0,1],[50,0],[99,1]],palette.muted,{...lineSettings,overdraw:1,opacity:55,thickness:.7,wobble:4});}));
+ const check=uri(24,24,record('check',stroke=>stroke([[4,12],[10,19],[21,4]],palette.active,{...lineSettings,thickness:2.4,wobble:3})));
+ const arrow=uri(24,24,record('arrow',stroke=>stroke([[5,8],[12,16],[19,8]],palette.button,{...lineSettings,thickness:2,wobble:3})));
+ const paper=uri(140,100,record('paper', (stroke,r)=>{
+ for(let i=0;i<30;i++){const x=r.range(0,140),y=r.range(0,100);stroke([[x,y],[x+2,y+.5]],'#9b8b70',{...detailSettings,opacity:14,wobble:2});}
+ }));
+ const cross=uri(100,100,record('target',stroke=>{stroke([[8,25],[8,8],[25,8]],palette.danger,lineSettings);stroke([[75,8],[92,8],[92,25]],palette.danger,lineSettings);stroke([[92,75],[92,92],[75,92]],palette.danger,lineSettings);stroke([[25,92],[8,92],[8,75]],palette.danger,lineSettings);}));
+ const skins={panel:border('panel',palette.panel,1.2),button:border('button',palette.button,1.7),active:border('active',palette.active,2.7),danger:border('danger',palette.danger,2.5),rule,shade:shade('green','#72986d'),rust:shade('rust','#bd7856'),paper,grid,check,arrow,cross};
+ for(const [k,v] of Object.entries(skins))root.style.setProperty('--ui-'+k,v);
+ root.dataset.uiRenderer='algoart-marker';
+}

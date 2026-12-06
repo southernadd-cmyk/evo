@@ -1,9 +1,9 @@
 // SCI08: fictional tactical game UX helpers; no biological simulation.
-import {GOAL,zoneControl,unit,profile,damage,CLASSES,ROUND_LIMIT} from './arena.mjs';
+import {GOAL,zoneControl,unit,profile,damage,CLASSES,ROUND_LIMIT,strikeOutcome,hasIdentity} from './arena.mjs';
 import {cardActions,CARDS,assertCards} from './deck.mjs';
 import {assertLineage,validDeployment,STAGES} from './lineage.mjs';
 import {rng} from './matrix.mjs';
-export const SAVE_KEY='evo-lineage-v1';
+export const SAVE_KEY='evo-lineage-r01';
 export function objective(s){
  const owners=s.zones.map(z=>zoneControl(s,z)),held=[0,0];
  for(const owner of owners)if(owner!==null)held[owner]++;
@@ -24,15 +24,14 @@ export function orderHint(s,selected,card){
 export function strikePreview(s,a){
  if(a.kind!=='strike')return null;
  const u=unit(s,a.unit),v=unit(s,a.target);if(!u||!v)return null;
- const raw=damage(u,v),blocked=Math.min(raw,v.guard),dealt=Math.min(v.hp,raw-blocked);
- return {raw,blocked,dealt,remaining:v.hp-dealt};
+ return strikeOutcome(s,u,v);
 }
 export function describeOrder(s,e){
  if(e.kind==='score')return 'Zones scored: Legion +'+e.awarded[0]+' / Guard +'+e.awarded[1];
  const u=s.units.find(u=>u.id===e.unit),name=u?CLASSES[u.cls].name:'';
- if(e.kind==='strike'){const v=s.units.find(u=>u.id===e.target);return name+' struck '+(v?CLASSES[v.cls].name:'target')+' for '+e.dealt+' HP'+(e.blocked?' ('+e.blocked+' blocked)':'')+(e.eliminated?' — eliminated':'');}
- if(e.kind==='guard')return name+' guarded';
- if(e.kind==='move')return name+' moved to '+(e.x+1)+','+(e.y+1);
+ if(e.kind==='strike'){const v=s.units.find(u=>u.id===e.target);return name+' struck '+(v?CLASSES[v.cls].name:'target')+' for '+e.dealt+' HP'+(e.blocked?' ('+e.blocked+' blocked)':'')+(e.pierced?' · pierced '+e.pierced+' guard':'')+(e.eliminated?' — eliminated':'');}
+ if(e.kind==='guard')return name+' guarded'+(e.shielded?.length?' · Shelter protected '+e.shielded.length+' adjacent ally'+(e.shielded.length===1?'':' allies'):'');
+ if(e.kind==='move')return name+' moved to '+(e.x+1)+','+(e.y+1)+(e.ability?' · '+e.ability:'');
  return 'End turn'+(e.unused?' · '+e.unused+' CP unused':'');
 }
 // Restore RNG by advancing one sample for each enemy decision already logged.
@@ -49,13 +48,14 @@ export function decodeSave(raw){
  if(!Number.isSafeInteger(c.seed)||!Number.isSafeInteger(c.nextId)||!Number.isInteger(v.guide)||v.guide<0||v.guide>4)return null;
  if(c.phase==='battle'&&(c.battle.active!==0||c.battle.winner!==null))return null;
  if(c.phase!=='battle'&&c.battle.winner===null)return null;
+ if(!hasIdentity(c.battle))return null;
  assertLineage(c);assertCards(c.battle);
  return v;
  }catch{return null;}
 }
 export const GUIDE=Object.freeze([
  'Select a March or Reserve card, then move a friendly troop towards a central zone.',
- 'Use your remaining cards to move, strike or guard. A troop can move once and strike or guard once per turn.',
+ 'Use your remaining cards to move, strike or guard. Each troop may move once and strike or guard once; Swarm can move twice, Heavy shields adjacent allies when guarding, and Specialist pierces one guard.',
  'End your turn. Both armies score the zones they control at the end of the round.',
  'Keep contesting zones until you reach seven points, or defeat the opposing army.',
  'After victory, choose a reward: offspring, a mutation or a new tactical card. Then choose your next deployment.'
