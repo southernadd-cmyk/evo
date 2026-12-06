@@ -37,3 +37,18 @@ jobs:
           name: EVO-Construct3-source
           path: build/EVO-Construct3.c3p
           if-no-files-found: error
+      - name: Install Construct CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/c3cli" @skymen75/c3cli@0.3.1
+          "$RUNNER_TEMP/c3cli/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Native Construct HTML5 export
+        run: |
+          "$RUNNER_TEMP/c3cli/node_modules/.bin/c3cli" export build/EVO-Construct3.c3p --to build/EVO-Construct3-Web.zip --minify none --timeout 180 --report json
+          unzip -q build/EVO-Construct3-Web.zip -d build/web
+          test -f build/web/index.html
+          test -f build/web/scripts/c3runtime.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EVO-Construct3-Web
+          path: build/web/
+          if-no-files-found: error
