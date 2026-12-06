@@ -12,7 +12,7 @@ for(const a of names)await fs.access(path.join(out,'images','art-'+a.toLowerCase
 const events=new Map(),sprites=[],texts=[];
 const objectType=(list,isArt)=>({
  getAllInstances:()=>list.filter(x=>!x.dead),
- createInstance(layer,x,y){assert.ok(['Field','Pieces','HUD','Overlay'].includes(layer));const o={layer,x,y,dead:false,destroy(){this.dead=true}};
+ createInstance(layer,x,y){assert.ok(['Field','HUD'].includes(layer));const o={layer,x,y,dead:false,destroy(){this.dead=true}};
  if(isArt)o.setAnimation=name=>{assert.ok(names.has(name),name);o.animation=name};list.push(o);return o;}
 });
 const runtime={objects:{Art:objectType(sprites,true),Label:objectType(texts,false)},layout:{getLayer:()=>({cssPxToLayer:(x,y)=>[x,y]})},dt:1/60,addEventListener(name,fn){events.set(name,fn)}};
