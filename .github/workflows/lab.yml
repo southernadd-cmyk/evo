@@ -24,6 +24,9 @@ jobs:
       - name: Genetic fuzzy pilot experiment
         if: github.event_name == 'pull_request' && github.head_ref == 'sci04-genetic-fuzzy'
         run: node science/run-fuzzy.mjs
+      - name: Registered mutation strategy tournament
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci04b-tournament'
+        run: node science/run-tournament.mjs
       - name: Browser render smoke check
         if: github.event_name == 'pull_request'
         run: |
@@ -37,6 +40,7 @@ jobs:
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/science/arena.html > /tmp/evo-arena-dom.html 2>/tmp/evo-arena-chrome.log
           grep -q 'LEGION 0 : 0 GUARD' /tmp/evo-arena-dom.html
           grep -q 'data-xy="8,6"' /tmp/evo-arena-dom.html
+          grep -q 'id="mutation-2"' /tmp/evo-arena-dom.html
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
