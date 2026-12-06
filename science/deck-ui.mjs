@@ -1,0 +1,34 @@
+import {unit,at,zoneControl,CLASSES,WIDTH,HEIGHT,ROUND_LIMIT,key,profile,MUTATIONS} from './arena.mjs';
+import {createCampaign,cardActions,playCard,cardPolicy,settle,rewardOffers,chooseReward,advance,CARDS,ROSTER} from './deck.mjs';
+import {CHAMPION} from './champion.mjs';
+import {rng} from './matrix.mjs';
+const $=id=>document.getElementById(id),enemy=cardPolicy(CHAMPION);
+let c,s,selected,card,random,message;
+function fresh(){c=createCampaign();start();}
+function start(){s=c.battle;selected='0-0';card=null;random=rng(s.seed+17);message='Select a troop and an order card, then a highlighted tile or target.';render();}
+function art(u){const col=u.side?'#c78b7c':'#a8c58e',dark=u.side?'#764b48':'#59764f';const shape=u.cls==='S'?'<rect x="8" y="19" width="64" height="32" rx="16"/>':u.cls==='H'?'<path d="M10 35Q0 15 24 16Q36-2 48 13Q77 5 72 30Q89 52 63 53Q51 72 31 57Q6 66 10 35Z"/>':'<path d="M28 5H52L64 20L52 34H28L16 20Z"/><path d="M40 34V51M22 65L40 51L58 65" fill="none" stroke-width="4"/>';return '<svg viewBox="0 0 80 70" aria-hidden="true"><g fill="'+col+'" stroke="'+dark+'" stroke-width="2">'+shape+'</g><ellipse cx="39" cy="'+(u.cls==='X'?19:35)+'" rx="9" ry="6" fill="'+dark+'"/></svg>';}
+function order(a){if(c.phase!=='battle'||!playCard(s,a))return;card=null;message='Order resolved.';settle(c);render();}
+function end(){if(c.phase!=='battle'||s.active!==0)return;playCard(s,{kind:'pass'});while(s.winner===null&&s.active===1){if(!playCard(s,enemy(s,random)))throw Error('Illegal AI order');}card=null;settle(c);message='Your orders.';render();}
+function rewardUI(){
+ const el=$('reward');el.hidden=c.phase==='battle';el.replaceChildren();if(el.hidden)return;
+ const h=document.createElement('h2');h.textContent=c.phase==='reward'?'Victory — choose an inheritance card':c.phase==='ready'?'Inheritance secured':c.phase==='won'?'Lineage victorious':'Lineage defeated';el.append(h);
+ if(c.phase==='reward'){
+ for(const o of rewardOffers(c)){
+ const choices=o.kind==='mutation'?o.targets:[null];for(const slot of choices){const b=document.createElement('button');b.textContent=o.kind==='mutation'?MUTATIONS[o.id].name+' → '+CLASSES[ROSTER[slot]].name+' · '+MUTATIONS[o.id].description:CARDS[o.id].name+' · add to deck ('+CARDS[o.id].kinds.join('/')+', '+CARDS[o.id].cost+' CP)';b.onclick=()=>{if(chooseReward(c,{kind:o.kind,id:o.id,slot}))render();};el.append(b);}}
+ const skip=document.createElement('button');skip.textContent='Skip inheritance';skip.onclick=()=>{chooseReward(c,{kind:'skip'});render();};el.append(skip);
+ }else if(c.phase==='ready'){const b=document.createElement('button');b.textContent='Next battle';b.onclick=()=>{if(advance(c))start();};el.append(b);}
+}
+function render(){
+ $('score').textContent='BATTLE '+(c.stage+1)+'/3 · LEGION '+s.score[0]+' : '+s.score[1]+' GUARD · ROUND '+s.round+'/'+ROUND_LIMIT+' · '+s.cp+' CP';
+ let u=unit(s,selected);if(!u||u.side!==0){selected=null;u=null;}
+ $('detail').textContent=u?CLASSES[u.cls].name+' · '+u.hp+'/'+profile(u).hp+' HP · move '+profile(u).move+' · range '+profile(u).range+' · '+MUTATIONS[u.mutation].name:'Select a friendly troop.';
+ const actions=c.phase==='battle'?cardActions(s):[],chosen=actions.filter(a=>a.card===card&&a.unit===selected);
+ $('guard').disabled=!chosen.some(a=>a.kind==='guard');$('end').disabled=c.phase!=='battle';
+ const focus=document.activeElement?.dataset?.xy;
+ $('board').replaceChildren(...Array.from({length:WIDTH*HEIGHT},(_,i)=>{const x=i%WIDTH,y=Math.floor(i/WIDTH),v=at(s,x,y),z=s.zones.find(z=>z.x===x&&z.y===y),owner=z?zoneControl(s,z):null,b=document.createElement('button'),a=chosen.find(a=>a.kind==='move'&&a.x===x&&a.y===y||a.kind==='strike'&&a.target===v?.id);b.dataset.xy=key(x,y);b.className=(s.rocks.includes(key(x,y))?'rock ':'')+(z?'zone '+(owner===0?'friendly ':owner===1?'enemy ':''):'')+(a?a.kind==='strike'?'target ':'legal ':'')+(v&&v.id===selected?'selected':'');b.innerHTML=(z?'<span class="zone-label">ZONE</span>':'')+(v?art(v)+'<span class="tag">'+v.cls+(v.mutation!=='none'?'*':'')+' '+v.hp+' HP'+(v.guard?' / G'+v.guard:'')+'</span>':'');b.setAttribute('aria-label',key(x,y)+(z?' control zone':'')+(v?' '+(v.side?'enemy ':'friendly ')+CLASSES[v.cls].name+' '+v.hp+' health':'')+(a?' '+a.kind:''));b.onclick=()=>{if(c.phase!=='battle')return;if(v?.side===0){selected=v.id;render();}else if(a)order(a);};b.onkeydown=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();$('board').querySelector('[data-xy="'+key(x+d[0],y+d[1])+'"]')?.focus();}};return b;}));if(focus)$('board').querySelector('[data-xy="'+focus+'"]')?.focus();
+ $('hand').replaceChildren(...s.cards[0].hand.map((id,i)=>{const a=CARDS[id],b=document.createElement('button');b.className=card===i?'chosen':'';b.disabled=!actions.some(x=>x.card===i);b.innerHTML='<span>'+a.cost+' CP</span><strong>'+a.name+'</strong><span>'+a.kinds.join(' / ')+(a.cls?' · '+a.cls:'')+'</span>';b.onclick=()=>{card=card===i?null:i;render();};return b;}));
+ $('lineage').replaceChildren(...[...ROSTER.map((cls,i)=>CLASSES[cls].name+': '+MUTATIONS[c.mutations[i]].name),'Deck: '+c.deck.length+' cards · draw '+s.cards[0].draw.length+' · discard '+s.cards[0].discard.length].map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));
+ $('log').replaceChildren(...s.log.slice(-12).reverse().map(e=>{const li=document.createElement('li');li.textContent=e.kind==='score'?'Zones: +'+e.awarded.join(' / +'):(e.side===0?'Legion: ':'Guard: ')+(e.card?CARDS[e.card].name:e.kind)+(e.kind==='strike'?' '+e.dealt+' damage':'');return li;}));
+ $('message').textContent=c.phase==='battle'?message:'';rewardUI();
+}
+$('guard').onclick=()=>{const a=cardActions(s).find(a=>a.card===card&&a.unit===selected&&a.kind==='guard');if(a)order(a);};$('end').onclick=end;$('restart').onclick=fresh;fresh();
