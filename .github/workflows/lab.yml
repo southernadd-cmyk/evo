@@ -27,6 +27,9 @@ jobs:
       - name: Registered mutation strategy tournament
         if: github.event_name == 'pull_request' && github.head_ref == 'sci04b-tournament'
         run: node science/run-tournament.mjs
+      - name: Registered deck and mutation experiment
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci05-deck-evolution'
+        run: node science/run-deck.mjs
       - name: Browser render smoke check
         if: github.event_name == 'pull_request'
         run: |
@@ -41,6 +44,10 @@ jobs:
           grep -q 'LEGION 0 : 0 GUARD' /tmp/evo-arena-dom.html
           grep -q 'data-xy="8,6"' /tmp/evo-arena-dom.html
           grep -q 'id="mutation-2"' /tmp/evo-arena-dom.html
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/science/deck.html > /tmp/evo-deck-dom.html 2>/tmp/evo-deck-chrome.log
+          grep -q 'BATTLE 1/3' /tmp/evo-deck-dom.html
+          grep -q 'Deck: 10 cards' /tmp/evo-deck-dom.html
+          grep -q 'data-xy="8,6"' /tmp/evo-deck-dom.html
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
@@ -61,7 +68,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
