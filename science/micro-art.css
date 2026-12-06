@@ -64,3 +64,17 @@ button:focus-visible{outline:3px solid #255c78;outline-offset:1px}
 .specimen img{background:#e1d7bd;border:1px solid #a69c84}
 @media(max-width:850px){main{border:0}#score{font-size:12px}#hand button{padding:3px;font-size:10px}#hand button:before{height:5px;margin-bottom:2px}aside{border-top:1px solid #a79b81}}
 @media(prefers-reduced-motion:reduce){#hand button.chosen{transform:none}}
+
+/* SCI07d: all decorative marks are rendered by the native ALGO/ART engine.
+   Keep ordinary text, selection borders and hit targets crisp. */
+#board,#board[data-layout]{background-image:var(--marker-field,none);background-size:100% 100%;box-shadow:none}
+#board button.rock{background:var(--marker-debris,none) center/88% 88% no-repeat}
+#board button.zone:before{border:0;background:var(--marker-ring,none) center/100% 100% no-repeat;inset:5%;pointer-events:none}
+#hand button:before{content:none}
+#hand button{background-image:var(--marker-frame,none);background-size:100% 100%;border-color:#817963;box-shadow:none}
+#hand .marker-icon{display:block;width:40px;height:25px;margin:0 auto 2px}
+#reward{background-image:var(--marker-frame,none);background-size:100% 100%}
+.marker-reward{display:inline-flex;align-items:center;gap:5px;text-align:left;vertical-align:middle}
+.marker-reward .micro-sprite,.marker-reward .marker-icon{width:42px;height:34px;flex:none}
+.specimen .micro-sprite{filter:none}
+@media(max-width:850px){#hand .marker-icon{width:25px;height:16px}.marker-reward .micro-sprite,.marker-reward .marker-icon{width:32px;height:26px}}
