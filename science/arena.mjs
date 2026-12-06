@@ -1,6 +1,7 @@
 // SCI03: fictional two-player board-game engine. No real biological or clinical parameters.
 // S01 composition, S02 shared budget, S04 spatial games, S08 bounded policies.
 import {rng,MATRIX,LABELS} from './matrix.mjs';
+import {traitRank,validTrait} from './traits.mjs';
 export const WIDTH=9,HEIGHT=7,BUDGET=4,ROUND_LIMIT=12,GOAL=7;
 export const CLASSES=Object.freeze({
  S:Object.freeze({name:'Swarm',hp:5,move:2,range:1,attack:2}),
@@ -23,7 +24,7 @@ export const MUTATIONS=Object.freeze(Object.fromEntries(Object.entries({
 export const mutationAllowed=(cls,m)=>Object.hasOwn(MUTATIONS,m)&&(m!=='anchor'||cls==='X');
 export function profile(u){
  const b=CLASSES[u.cls],m=MUTATIONS[u.mutation||'none'];
- return {hp:b.hp+(m.hp||0),move:b.move+(m.move||0),range:b.range+(m.range||0),attack:b.attack+(m.attack||0),guard:2+(m.guard||0),zone:1+(m.zone||0)};
+ return {hp:b.hp+(m.hp||0),move:b.move+(m.move||0)+traitRank(u,'runner'),range:b.range+(m.range||0)+traitRank(u,'lookout'),attack:b.attack+(m.attack||0),guard:2+(m.guard||0)+traitRank(u,'citadel'),zone:1+(m.zone||0)+traitRank(u,'banner')};
 }
 export function validMutations(rosters,mutations){
  return Array.isArray(mutations)&&mutations.length===2&&mutations.every((r,i)=>Array.isArray(r)&&r.length===rosters[i].length&&r.every((m,j)=>mutationAllowed(rosters[i][j],m))&&r.reduce((a,m)=>a+MUTATIONS[m].cost,0)<=MUTATION_BUDGET);
@@ -33,13 +34,13 @@ export const hasIdentity=s=>s.rules==='identity-v1';
 export const moveLimit=(s,u)=>hasIdentity(s)&&u.cls==='S'?2:1;
 export const movesUsed=u=>u.movesUsed??(u.moved?1:0);
 export function strikeOutcome(s,u,v){
- const raw=damage(u,v),pierced=hasIdentity(s)&&u.cls==='X'&&v.guard>0?1:0;
+ const raw=damage(u,v),pierced=hasIdentity(s)&&u.cls==='X'?Math.min(raw,v.guard,1+traitRank(u,'lance')):0;
  const blocked=Math.min(Math.max(0,raw-pierced),Math.max(0,v.guard-pierced));
  const dealt=Math.min(v.hp,raw-blocked);
  return {raw,pierced,blocked,dealt,remaining:v.hp-dealt};
 }
 export function guardRecipients(s,u){
- return hasIdentity(s)&&u.cls==='H'?living(s).filter(v=>v.side===u.side&&v.id!==u.id&&distance(u,v)===1&&v.guard<Math.min(2,profile(v).guard)):[];
+ return hasIdentity(s)&&u.cls==='H'?living(s).filter(v=>v.side===u.side&&v.id!==u.id&&distance(u,v)<=1+traitRank(u,'bastion')&&v.guard<Math.min(2,profile(v).guard)):[];
 }
 export const ORDERS=Object.freeze({move:1,strike:1,guard:1,pass:0});
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
@@ -115,7 +116,7 @@ export function assertArena(s){
  const alive=living(s);
  if(![0,1].includes(s.active)||!Number.isInteger(s.cp)||s.cp<0||s.cp>BUDGET)throw Error('Command invariant');
  if(new Set(s.units.map(u=>u.id)).size!==s.units.length||new Set(alive.map(u=>key(u.x,u.y))).size!==alive.length)throw Error('Occupancy invariant');
- for(const u of s.units)if(!inside(u.x,u.y)||s.rocks.includes(key(u.x,u.y))||u.hp<0||u.hp>profile(u).hp||u.guard<0||u.guard>profile(u).guard||(hasIdentity(s)&&(!Number.isInteger(movesUsed(u))||movesUsed(u)<0||movesUsed(u)>moveLimit(s,u))))throw Error('Unit invariant');
+ for(const u of s.units)if(!validTrait(u.cls,u.trait)||!inside(u.x,u.y)||s.rocks.includes(key(u.x,u.y))||u.hp<0||u.hp>profile(u).hp||u.guard<0||u.guard>profile(u).guard||(hasIdentity(s)&&(!Number.isInteger(movesUsed(u))||movesUsed(u)<0||movesUsed(u)>moveLimit(s,u))))throw Error('Unit invariant');
  if(s.round<1||s.round>ROUND_LIMIT||s.score.some(v=>!Number.isInteger(v)||v<0))throw Error('Score invariant');
  return true;
 }
