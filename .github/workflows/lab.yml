@@ -71,6 +71,9 @@ jobs:
           grep -q 'data-xy="8,6"' /tmp/evo-lineage-dom.html
           grep -q 'class="micro-sprite"' /tmp/evo-lineage-dom.html
           grep -q 'data-art-mode="source-ink"' /tmp/evo-lineage-dom.html
+          grep -q 'Goal: 7 territory points' /tmp/evo-lineage-dom.html
+          grep -q 'Run saved locally' /tmp/evo-lineage-dom.html
+          grep -q 'Select a March or Reserve card' /tmp/evo-lineage-dom.html
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/science/atlas.html > /tmp/evo-atlas-dom.html 2>/tmp/evo-atlas-chrome.log
           grep -q 'PHIL 22979' /tmp/evo-atlas-dom.html
           grep -q 'Stylised multiple fission' /tmp/evo-atlas-dom.html
@@ -100,7 +103,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css site/science/
           cp -r science/generated-art site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
