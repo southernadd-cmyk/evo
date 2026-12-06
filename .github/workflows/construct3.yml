@@ -1,10 +1,6 @@
 name: Construct 3 source build
 on:
-  pull_request:
-    paths:
-      - 'construct3/**'
-      - 'science/**'
-      - '.github/workflows/construct3.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
