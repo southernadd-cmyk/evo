@@ -37,12 +37,13 @@ for(const cls of ['S','H','X'])for(const side of [0,1])add('cell'+cls+side,norma
 for(const id of Object.keys(CARDS))add('card'+id,normalize(cardMark(id)),128,80);
 const styles={};const fake={style:{setProperty(k,v){styles[k]=v}},dataset:{}};
 applyMarkerSurfaces(fake);applyMarkerInterface(fake);
-const svgOf=k=>decodeURIComponent(styles[k].slice(24,-2));
 function fromStyle(name,k,w,h){
  const raw=styles[k];
  const match=raw?.match(/^url\("data:image\/svg\+xml,(.*)"\)$/);
  if(!match)throw Error('Missing marker surface '+k);
- add(name,decodeURIComponent(match[1]),w,h);
+ let svg=decodeURIComponent(match[1]);
+ if(name==='paper')svg=svg.replace(/(<svg[^>]*>)/,'$1<rect width="100%" height="100%" fill="#f5f0e6"/>');
+ add(name,svg,w,h);
 }
 for(const [name,k,w,h] of [['field','--marker-field',900,700],['debris','--marker-debris',128,128],['ring','--marker-ring',128,128],['paper','--ui-paper',280,200],['grid','--ui-grid',100,100],['frame','--ui-panel',200,120],['button','--ui-button',200,120],['active','--ui-active',200,120],['shade','--ui-shade',200,120],['rust','--ui-rust',200,120],['target','--ui-cross',100,100],['rule','--ui-rule',300,30]])fromStyle(name,k,w,h);
 const animations=[];
