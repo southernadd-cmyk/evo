@@ -6,15 +6,15 @@
   <div class="vignette" aria-hidden="true"></div>
   <header class="hud">
     <div class="identity"><div class="wordmark">EVO<span>.</span></div><div class="era"><small>EON I</small><h1>Primordial</h1></div></div>
-    <div class="vitals"><div class="metric"><label>Viability <b id="hp">100</b></label><div class="track"><i id="life"></i></div></div><div class="metric"><label>Energy <b id="energy">3 / 3</b></label><div class="pips" id="pips"></div></div><div class="currency"><small>EVOLUTION</small><b id="evo">00</b></div></div>
+    <div class="vitals"><div class="metric"><label>Health <b id="hp">30 / 30</b></label><div class="track"><i id="life"></i></div></div><div class="metric"><label>Energy <b id="energy">3 / 3</b></label><div class="pips" id="pips"></div></div><div class="currency"><small>EVOLUTION</small><b id="evo">00</b></div></div>
     <div class="tools"><button id="view" title="Reset camera" aria-label="Reset camera">↺</button><button id="pause" aria-label="Pause animation">Ⅱ</button><button id="restart" title="Restart laboratory">Restart</button></div>
   </header>
-  <aside class="field-notes"><div class="rule"></div><small>FIELD LABORATORY / 01</small><h2 id="species">Unicellular</h2><p id="traits">Cell membrane</p><p class="legend"><i class="swatch self"></i> Your lineage <i class="swatch prey"></i> Prey <i class="swatch enemy"></i> Predator</p></aside>
-  <div id="target" class="target" hidden></div>
+  <aside class="field-notes"><div class="rule"></div><small>FIELD LABORATORY / 01</small><h2 id="species">Unicellular</h2><p id="traits">Cell membrane</p><div class="objective"><small>OBJECTIVE / SURVIVE</small><p id="progress-text">0 / 12 generations survived</p><div class="track"><i id="eon-progress" style="width:0"></i></div><p id="hazard">Final generation: oxygen shock</p></div><p class="legend"><i class="swatch self"></i> Your lineage <i class="swatch prey"></i> Prey <i class="swatch enemy"></i> Predator</p></aside>
+  <div id="combat-feedback" role="status" class="combat-feedback"></div><div id="target" class="target" hidden></div>
   <div class="instruction"><p id="message" role="status" aria-live="polite">Select a nutrient or open water to move. Choose a card to evolve or hunt.</p><small id="hint">CLICK / TAP TO SELECT · DRAG TO ORBIT · SCROLL TO ZOOM</small></div>
   <footer class="controls"><div class="turn"><small>GENERATION</small><b id="turn">01</b><span id="deck">Deck 3 · Discard 0</span><button id="recover">Rest / draw</button></div><div id="hand" class="hand" aria-label="Your cards"></div><div class="commit"><button id="end">End turn <span>›</span></button><small>SPACE</small></div></footer>
   <div id="failure" class="failure" hidden><h2>Extinction</h2><p>Your lineage could not survive this habitat.</p><button id="again">Begin again</button></div>
-  <div id="loading" class="loading">EVO<span>Preparing the habitat</span></div>
+  <div id="victory" class="failure" hidden><small>EON I / SURVIVED</small><h2>Primordial complete</h2><p id="victory-summary"></p><p>Next eon is not yet implemented.</p><button id="victory-again">Begin another lineage</button></div><div id="loading" class="loading">EVO<span>Preparing the habitat</span></div>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">import('./game.js').catch(e=>{console.error(e);document.querySelector('#loading').textContent='Unable to start EVO. WebGL and access to the Three.js library are required.';});</script>
