@@ -16,7 +16,7 @@ export function validDeployment(c,ids){
 function startBattle(c,ids,layout){
  const p=ids.map(id=>findPiece(c,id));
  c.deployed=[...ids];c.layout=layout;
- c.battle=createCardBattle({seed:c.seed+1009*c.stage,layout,decks:[c.deck,STARTER],rosters:[p.map(x=>x.cls),ROSTER],mutations:[p.map(x=>x.mutation),none]});
+ c.battle=createCardBattle({seed:c.seed+1009*c.stage,layout,rules:'identity-v1',decks:[c.deck,STARTER],rosters:[p.map(x=>x.cls),ROSTER],mutations:[p.map(x=>x.mutation),none]});
  c.phase='battle';
 }
 export function createLineage(seed=101){
