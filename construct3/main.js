@@ -13,11 +13,12 @@ export function mount(runtime,storage=globalThis.localStorage){
  try{restored=decodeSave(storage?.getItem('evo-construct-v1'));}catch{}
  c=restored?.c||createLineage();deploy=restored?.deploy||[];s=c.battle;r=battleRandom(s);
  const save=()=>{try{storage?.setItem('evo-construct-v1',encodeSave(c,deploy,c.layout,3));}catch{}};
+ const nativeLayer=l=>l==='Pieces'?'Field':l==='Overlay'?'HUD':l;
  const art=(name,layer,x,y,w,h,opacity=1)=>{
-  const o=runtime.objects.Art.createInstance(layer,x,y);o.setAnimation(name);o.width=w;o.height=h;o.opacity=opacity;o.isVisible=true;nodes.push(o);return o;
+  const o=runtime.objects.Art.createInstance(nativeLayer(layer),x,y);o.setAnimation(name);o.width=w;o.height=h;o.opacity=opacity;o.isVisible=true;nodes.push(o);return o;
  };
  const label=(txt,layer,x,y,w,h,size=18,col=INK,align='left')=>{
-  const o=runtime.objects.Label.createInstance(layer,x,y);o.width=w;o.height=h;o.text=String(txt);o.sizePt=size*.75;o.fontColor=col;o.horizontalAlign=align;o.isVisible=true;nodes.push(o);return o;
+  const o=runtime.objects.Label.createInstance(nativeLayer(layer),x,y);o.width=w;o.height=h;o.text=String(txt);o.sizePt=size*.75;o.fontColor=col;o.horizontalAlign=align;o.isVisible=true;nodes.push(o);return o;
  };
  const hit=(x,y,w,h,fn)=>hits.push({x,y,w,h,fn});
  const button=(txt,x,y,w,h,fn,enabled=true,layer='HUD',active=false)=>{
