@@ -17,3 +17,5 @@ test('every fictional class has an attributed source and distinct artwork',()=>{
 test('art identifiers are sanitised and repeated render is deterministic',()=>{
  const a=sprite('S',0,'<script>');assert.ok(!a.includes('<script>'));assert.equal(a,sprite('S',0,'<script>'));
 });
+
+test('illustrated fallback uses ink contours and clipped artistic marks',()=>{for(const cls of Object.keys(ATLAS)){const s=sprite(cls,0,'ink');assert.ok(s.includes('data-art-mode="illustrated-ink"'));assert.ok(s.includes('clipPath'));assert.ok(!s.includes('radialGradient'));}});
