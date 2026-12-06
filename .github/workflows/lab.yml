@@ -48,6 +48,10 @@ jobs:
           grep -q 'BATTLE 1/3' /tmp/evo-deck-dom.html
           grep -q 'Deck: 10 cards' /tmp/evo-deck-dom.html
           grep -q 'data-xy="8,6"' /tmp/evo-deck-dom.html
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/science/lineage.html > /tmp/evo-lineage-dom.html 2>/tmp/evo-lineage-chrome.log
+          grep -q 'Population: 3/5' /tmp/evo-lineage-dom.html
+          grep -q 'BATTLE 1/3' /tmp/evo-lineage-dom.html
+          grep -q 'data-xy="8,6"' /tmp/evo-lineage-dom.html
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
@@ -68,7 +72,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

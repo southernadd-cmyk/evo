@@ -26,7 +26,7 @@ export function profile(u){
  return {hp:b.hp+(m.hp||0),move:b.move+(m.move||0),range:b.range+(m.range||0),attack:b.attack+(m.attack||0),guard:2+(m.guard||0),zone:1+(m.zone||0)};
 }
 export function validMutations(rosters,mutations){
- return Array.isArray(mutations)&&mutations.length===2&&mutations.every((r,i)=>Array.isArray(r)&&r.length===3&&r.every((m,j)=>mutationAllowed(rosters[i][j],m))&&r.reduce((a,m)=>a+MUTATIONS[m].cost,0)<=MUTATION_BUDGET);
+ return Array.isArray(mutations)&&mutations.length===2&&mutations.every((r,i)=>Array.isArray(r)&&r.length===rosters[i].length&&r.every((m,j)=>mutationAllowed(rosters[i][j],m))&&r.reduce((a,m)=>a+MUTATIONS[m].cost,0)<=MUTATION_BUDGET);
 }
 export const ORDERS=Object.freeze({move:1,strike:1,guard:1,pass:0});
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
@@ -39,7 +39,7 @@ const open=(s,x,y)=>inside(x,y)&&!s.rocks.includes(key(x,y))&&!at(s,x,y);
 export const unit=(s,id)=>living(s).find(u=>u.id===id);
 export const damage=(a,b)=>Math.max(1,profile(a).attack+MATRIX[LABELS.indexOf(a.cls)][LABELS.indexOf(b.cls)]/2);
 export function createArena({seed=101,rosters=[['S','H','X'],['S','H','X']],first=0,layout='original',mutations=[['none','none','none'],['none','none','none']]}={}){
- if(!LAYOUTS.includes(layout)||![0,1].includes(first)||!Number.isSafeInteger(seed)||!Array.isArray(rosters)||rosters.length!==2||rosters.some(r=>!Array.isArray(r)||r.length!==3||r.some(c=>!Object.hasOwn(CLASSES,c))))throw new RangeError('Invalid arena configuration');
+ if(!LAYOUTS.includes(layout)||![0,1].includes(first)||!Number.isSafeInteger(seed)||!Array.isArray(rosters)||rosters.length!==2||rosters.some(r=>!Array.isArray(r)||r.length<1||r.length>3||r.some(c=>!Object.hasOwn(CLASSES,c))))throw new RangeError('Invalid arena configuration');
  if(!validMutations(rosters,mutations))throw new RangeError('Invalid mutation loadout');
  const random=rng(seed);
  const rows=[1,3,5],rockRow=random()<.5?2:4;
