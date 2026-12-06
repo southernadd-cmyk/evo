@@ -15,3 +15,52 @@
 .daughters{animation:daughters 1.6s ease-out both;transform-origin:center}.parent-wall{fill:#385d55;animation:wall 1.6s ease-out both}@keyframes daughters{0%{opacity:.1;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}@keyframes wall{0%,60%{opacity:1}100%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.repro *{animation:none!important}}
 .atlas{display:grid;gap:20px;max-width:950px}.specimen{display:grid;grid-template-columns:180px 1fr;gap:20px;border-bottom:1px solid #657967;padding:15px 0}.specimen .micro-sprite{width:150px;height:125px}.specimen img{display:block;width:100%;max-width:380px;max-height:280px;object-fit:contain;background:#172724;margin:8px 0}.specimen p{margin:5px 0}.specimen small{letter-spacing:normal}.specimen h2{margin-bottom:4px}@media(max-width:600px){.specimen{grid-template-columns:1fr}#reproduction-preview{grid-template-columns:100px 1fr}}
+
+/* SCI07c: illustrated field notebook. A restrained paper/ink palette, no simulated anatomy. */
+:root{--paper:#eee5ce;--ink:#37382e;--rule:#817963;--wash:#b5c4ae;--accent:#476d59}
+body{background:#d8d0ba;color:var(--ink);font-family:system-ui,sans-serif}
+main{background:var(--paper);border-inline:1px solid #b3a78c;box-shadow:0 0 30px #5f55451c}
+header{border-bottom:3px double var(--rule)}
+h1{font-weight:800;letter-spacing:-.045em;text-transform:uppercase}
+h2{font-weight:750;letter-spacing:.045em;text-transform:uppercase;font-size:13px;border-bottom:1px solid #a79b81;padding-bottom:5px}
+small{color:#615a49}
+a{color:#315742;text-decoration-thickness:1px;text-underline-offset:2px}
+footer{color:#625b49;border-top:1px solid #a99d82;padding-top:8px}
+aside p,#detail,#lineage,#log,#message,.key{color:#403e31}
+aside{border-top:1px solid #b3a68b}
+button{color:var(--ink);background:#e1d8ba;border:1px solid #615d4c;border-radius:3px 5px 3px 2px;box-shadow:1px 1px 0 #81796355;font-weight:650}
+button:hover:not(:disabled){background:#f7efda}
+button:focus-visible{outline:3px solid #255c78;outline-offset:1px}
+#end{background:#315b4c;color:#fff9e7}
+#end:hover:not(:disabled){background:#244c3d}
+#score{font-variant-numeric:tabular-nums;font-size:16px;letter-spacing:.025em}
+#board{background-color:#d7dec0;background-image:url("ink-field.svg");background-size:cover;box-shadow:inset 0 0 25px #6a725d28;border:2px solid #4d5143;border-radius:4px 7px 3px 6px;overflow:hidden}
+#board[data-layout="channels"]{background-color:#d1d9c5;background-image:url("ink-field.svg");background-size:cover}
+#board[data-layout="islands"]{background-color:#e5d9b8;background-image:url("ink-field.svg");background-size:cover}
+#board[data-layout="open"]{background-color:#d5e0cc;background-image:url("ink-field.svg");background-size:cover}
+#board button{border:1px solid #555c4333;box-shadow:none;border-radius:0;font-weight:normal}
+#board button.rock{background:url("ink-debris.svg") center/88% 88% no-repeat;border:1px solid #555c4333}
+#board button.zone{box-shadow:inset 0 0 0 2px #786236}
+#board button.zone:before{border:2px dashed #786236;box-shadow:none;border-radius:47% 53% 49% 51%}
+#board button.zone.friendly{background:#4d865b40}
+#board button.zone.enemy{background:#ba655340}
+#board .zone-label{color:#44371d;font-weight:800;background:#f0e5c8b8;padding:0 3px}
+#board button.legal{background:#fff4b577;box-shadow:inset 0 0 0 2px #806128}
+#board button.target{background:#d9765945;box-shadow:inset 0 0 0 3px #942e28}
+#board button.selected{outline:3px solid #315f56;outline-offset:-3px}
+#board button:focus-visible{outline:3px solid #255c78;outline-offset:-3px}
+#board .micro-sprite{filter:none;width:95%;height:88%}
+#board .tag{background:#f5edd9eb;border:1px solid #77705c;color:#252b22;text-shadow:none;bottom:1px;left:5%;right:5%;font-size:clamp(8px,1vw,12px)}
+#hand button{background:#f4ecd6;color:#30362c;border:1px solid #746b55;border-radius:3px 6px 4px 2px;box-shadow:2px 3px 0 #a99a7f55;padding:8px 6px;text-align:center;position:relative}
+#hand button:before{content:"";display:block;height:12px;width:32px;max-width:80%;margin:0 auto 4px;border-bottom:2px solid #7b725e;transform:rotate(-5deg);background:repeating-linear-gradient(125deg,transparent 0 5px,#998a6b77 5px 6px,transparent 6px 9px)}
+#hand button.chosen{background:#dce6c9;border:2px solid #315b4c;box-shadow:2px 3px 0 #315b4c66}
+#hand button:disabled{opacity:.55}
+#reward{background:#e6dcc1;border:2px double #817963;border-radius:2px 5px 3px 4px}
+.battle select{background:#f2e8cd;color:#39362d;border:1px solid #817963}
+.repro{fill:#a8bea1;stroke:#403b31;stroke-linejoin:round;stroke-linecap:round;stroke-width:2}
+.repro .sketch-detail{fill:none;stroke:#564e3d;stroke-width:1;opacity:.6}
+.repro .parent-wall{fill:#d7d8b6}
+.specimen{border-bottom:1px solid #9e9174}
+.specimen img{background:#e1d7bd;border:1px solid #a69c84}
+@media(max-width:850px){main{border:0}#score{font-size:12px}#hand button{padding:3px;font-size:10px}#hand button:before{height:5px;margin-bottom:2px}aside{border-top:1px solid #a79b81}}
+@media(prefers-reduced-motion:reduce){#hand button.chosen{transform:none}}
