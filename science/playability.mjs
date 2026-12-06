@@ -3,7 +3,7 @@ import {GOAL,zoneControl,unit,profile,damage,CLASSES,ROUND_LIMIT,strikeOutcome,h
 import {cardActions,CARDS,assertCards} from './deck.mjs';
 import {assertLineage,validDeployment,STAGES} from './lineage.mjs';
 import {rng} from './matrix.mjs';
-export const SAVE_KEY='evo-lineage-r01';
+export const SAVE_KEY='evo-lineage-r02';
 export function objective(s){
  const owners=s.zones.map(z=>zoneControl(s,z)),held=[0,0];
  for(const owner of owners)if(owner!==null)held[owner]++;
@@ -27,6 +27,7 @@ export function strikePreview(s,a){
  return strikeOutcome(s,u,v);
 }
 export function describeOrder(s,e){
+ if(e.kind==='evolution')return e.text;
  if(e.kind==='score')return 'Zones scored: Legion +'+e.awarded[0]+' / Guard +'+e.awarded[1];
  const u=s.units.find(u=>u.id===e.unit),name=u?CLASSES[u.cls].name:'';
  if(e.kind==='strike'){const v=s.units.find(u=>u.id===e.target);return name+' struck '+(v?CLASSES[v.cls].name:'target')+' for '+e.dealt+' HP'+(e.blocked?' ('+e.blocked+' blocked)':'')+(e.pierced?' · pierced '+e.pierced+' guard':'')+(e.eliminated?' — eliminated':'');}
@@ -36,19 +37,21 @@ export function describeOrder(s,e){
 }
 // Restore RNG by advancing one sample for each enemy decision already logged.
 // Each card policy invocation consumes exactly one random sample.
-export function battleRandom(s){const r=rng(s.seed+17);for(const e of s.log)if(e.side===1)r();return r;}
+export function battleRandom(s){const r=rng(s.seed+17);for(const e of s.log)if(e.side===1&&e.kind!=='evolution')r();return r;}
 export function encodeSave(c,deploy,layout,guide){
  return JSON.stringify({version:1,c,deploy,layout,guide});
 }
 export function decodeSave(raw){
  try{
  const v=JSON.parse(raw);if(v?.version!==1)return null;
- const c=v.c;if(!c||!Number.isInteger(c.stage)||c.stage<0||c.stage>=STAGES||!['battle','reward','ready','lost','won'].includes(c.phase))return null;
+ const c=v.c;if(!c||!Number.isInteger(c.stage)||c.stage<0||c.stage>=STAGES||!['battle','evolve','reward','ready','lost','won'].includes(c.phase))return null;
  if(!Array.isArray(c.history)||!Array.isArray(c.population)||!Array.isArray(c.deck)||!Array.isArray(c.deployed)||!Array.isArray(v.deploy)||!['original','open','channels','islands'].includes(v.layout))return null;
  if(!Number.isSafeInteger(c.seed)||!Number.isSafeInteger(c.nextId)||!Number.isInteger(v.guide)||v.guide<0||v.guide>4)return null;
- if(c.phase==='battle'&&(c.battle.active!==0||c.battle.winner!==null))return null;
- if(c.phase!=='battle'&&c.battle.winner===null)return null;
- if(!hasIdentity(c.battle))return null;
+ if(['battle','evolve'].includes(c.phase)&&(c.battle.active!==0||c.battle.winner!==null))return null;
+ if(!['battle','evolve'].includes(c.phase)&&c.battle.winner===null)return null;
+ if(!hasIdentity(c.battle)||!Array.isArray(c.evolutionHistory)||!Number.isInteger(c.evolvedRound)||c.evolvedRound<1||c.evolvedRound>c.battle.round)return null;
+ if(c.phase==='evolve'&&c.evolvedRound!==c.battle.round-1)return null;
+ if(c.phase==='battle'&&c.evolvedRound!==c.battle.round)return null;
  assertLineage(c);assertCards(c.battle);
  return v;
  }catch{return null;}
@@ -56,8 +59,8 @@ export function decodeSave(raw){
 export const GUIDE=Object.freeze([
  'Select a March or Reserve card, then move a friendly troop towards a central zone.',
  'Use your remaining cards to move, strike or guard. Each troop may move once and strike or guard once; Swarm can move twice, Heavy shields adjacent allies when guarding, and Specialist pierces one guard.',
- 'End your turn. Both armies score the zones they control at the end of the round.',
- 'Keep contesting zones until you reach seven points, or defeat the opposing army.',
+ 'End your turn. Both armies score their zones, then choose an evolution before your next turn.',
+ 'Choose one evolution or recovery each round. Keep contesting zones to reach seven points or defeat the opposing army.',
  'After victory, choose a reward: offspring, a mutation or a new tactical card. Then choose your next deployment.'
 ]);
 export function guideAfter(step,event){if(step===0&&event==='move')return 1;if(step===1&&['move','strike','guard'].includes(event))return 2;if(step<3&&event==='pass')return 3;if(step<4&&event==='reward')return 4;return step;}
