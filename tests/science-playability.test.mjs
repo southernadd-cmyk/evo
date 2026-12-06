@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createLineage} from '../science/lineage.mjs';
-import {cardActions,playCard,cardPolicy} from '../science/deck.mjs';
+import {cardActions,playCard,cardPolicy,createCardBattle} from '../science/deck.mjs';
 import {objective,orderHint,strikePreview,describeOrder,battleRandom,encodeSave,decodeSave,guideAfter} from '../science/playability.mjs';
 import {CHAMPION} from '../science/champion.mjs';
 test('objective and hints reflect actual starting state and available cards',()=>{
@@ -25,9 +25,8 @@ test('save round trip and subsequent enemy decisions match uninterrupted run',()
  assert.equal(decodeSave('broken'),null);assert.equal(decodeSave('{"version":2}'),null);
 });
 test('damage preview agrees with executed legal attack',()=>{
- const c=createLineage(),s=c.battle;
+ const s=createCardBattle({decks:[['strike'],['guard']]});
  s.units.find(x=>x.id==='1-0').x=2;
  const a=cardActions(s).find(a=>a.kind==='strike'&&a.target==='1-0');
- if(a){const before=strikePreview(s,a);assert.ok(playCard(s,a));assert.equal(s.log.at(-1).dealt,before.dealt);assert.match(describeOrder(s,s.log.at(-1)),/struck/);}
- else {assert.ok(cardActions(s).every(x=>x.kind!=='strike'||x.target!=='1-0'));}
+ assert.ok(a);const before=strikePreview(s,a);assert.ok(playCard(s,a));assert.equal(s.log.at(-1).dealt,before.dealt);assert.match(describeOrder(s,s.log.at(-1)),/struck/);
 });
