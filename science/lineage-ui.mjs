@@ -5,13 +5,13 @@ import {CHAMPION} from './champion.mjs';
 import {SAVE_KEY,objective,orderHint,strikePreview,describeOrder,battleRandom,encodeSave,decodeSave,GUIDE,guideAfter} from './playability.mjs';
 import {ATLAS,sprite,reproduction,prepareMicroArt} from './micro-art.mjs';
 const $=id=>document.getElementById(id),enemy=cardPolicy(CHAMPION);
-let c,s,selected,card,random,message,deploy=[],layout='original',guide=0,guideHidden=false,flash=null,busy=false;
+let c,s,selected,card,random,message,deploy=[],layout='original',guide=0,guideHidden=false,flash=null;
 function fresh(){c=createLineage();deploy=[];layout='original';guide=0;guideHidden=false;start();}
-function start(){s=c.battle;selected='0-0';card=null;random=battleRandom(s);flash=null;busy=false;message='Select a troop and an order card, then a highlighted tile or target.';render();}
+function start(){s=c.battle;selected='0-0';card=null;random=battleRandom(s);flash=null;message='Select a troop and an order card, then a highlighted tile or target.';render();}
 function art(u){return sprite(u.cls,u.side,u.id);}
-function order(a){if(busy||c.phase!=='battle'||!playCard(s,a))return;card=null;guide=guideAfter(guide,a.kind);flash=s.log.at(-1);message=describeOrder(s,flash);finishBattle(c);if(c.phase==='reward')guide=4;render();}
+function order(a){if(c.phase!=='battle'||!playCard(s,a))return;card=null;guide=guideAfter(guide,a.kind);flash=s.log.at(-1);message=describeOrder(s,flash);finishBattle(c);if(c.phase==='reward')guide=4;render();}
 function end(){
- if(busy||c.phase!=='battle'||s.active!==0)return;
+ if(c.phase!=='battle'||s.active!==0)return;
  const from=s.log.length;playCard(s,{kind:'pass'});guide=guideAfter(guide,'pass');
  while(s.winner===null&&s.active===1){if(!playCard(s,enemy(s,random)))throw Error('Illegal AI order');}
  card=null;finishBattle(c);if(c.phase==='reward')guide=4;
@@ -39,7 +39,7 @@ function rewardUI(){
  const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=deploy.includes(piece.id);input.onchange=()=>{deploy=input.checked?[...deploy,piece.id]:deploy.filter(x=>x!==piece.id);render();};label.append(input,document.createTextNode(piece.id+' '+CLASSES[piece.cls].name+' · '+MUTATIONS[piece.mutation].name));el.append(label);
  }
  const label=document.createElement('label'),sel=document.createElement('select');label.textContent='Choose abstract board: ';for(const name of LAYOUTS){const o=document.createElement('option');o.value=name;o.textContent=name;sel.append(o);}sel.value=layout;sel.onchange=()=>{layout=sel.value;save();};label.append(sel);el.append(label);
- button('Next battle',()=>{if(nextLineage(c,deploy,layout))start();}).disabled=!validDeployment(c,deploy);
+ button('Next battle',()=>{if(nextLineage(c,deploy,layout)){guide=3;start();}}).disabled=!validDeployment(c,deploy);
  }
 }
 function defaultDeployment(){
