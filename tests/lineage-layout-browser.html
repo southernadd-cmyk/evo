@@ -17,7 +17,7 @@ try{
   if(!d.getElementById('choice-dialog').open||d.getElementById('evolution').hidden)throw Error('Missing evolution choice '+w);
   const dialog=rect('choice-dialog');if(dialog.left<0||dialog.right>w+1||dialog.top<0||dialog.bottom>h+1)throw Error('dialog overflow '+w);
   d.querySelector('#evolution button').click();
-  if(d.getElementById('choice-dialog').open||!d.getElementById('end').disabled===false)throw Error('Choice failed '+w);
+  if(d.getElementById('choice-dialog').open||d.getElementById('end').disabled)throw Error('Choice failed '+w);
   frame.remove();
  }
  result.textContent='PASS: viewport geometry and evolution';
