@@ -72,6 +72,10 @@ jobs:
           grep -q 'class="micro-sprite"' /tmp/evo-lineage-dom.html
           grep -q 'data-renderer="algoart-marker"' /tmp/evo-lineage-dom.html
           grep -q 'class="marker-icon"' /tmp/evo-lineage-dom.html
+          grep -q 'data-ui-renderer="algoart-marker"' /tmp/evo-lineage-dom.html
+          grep -q 'Double march' /tmp/evo-lineage-dom.html
+          grep -q 'Shelter' /tmp/evo-lineage-dom.html
+          grep -q 'Piercing strike' /tmp/evo-lineage-dom.html
           grep -q 'data-art-mode="source-marker"' /tmp/evo-lineage-dom.html
           grep -q 'Goal: 7 territory points' /tmp/evo-lineage-dom.html
           grep -q 'Run saved locally' /tmp/evo-lineage-dom.html
@@ -105,7 +109,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css science/algoart-marker.mjs science/marker-art.mjs site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css science/algoart-marker.mjs science/marker-art.mjs science/identities.mjs science/marker-interface.css site/science/
           cp -r science/generated-art site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
