@@ -4,3 +4,5 @@
 @media(max-width:740px) and (orientation:portrait){.habitat-frame{width:min(100cqw,calc(100cqh * 9 / 7));aspect-ratio:9/7}}
 @media(min-width:951px){.world{padding-inline:clamp(120px,20vw,260px)}}
 @media(max-width:950px) and (orientation:landscape){.world{padding-inline:18vw}}
+
+.tile.poisoned svg{filter:drop-shadow(0 0 6px #c19bd1) drop-shadow(0 3px 2px #16251a)}.tile.stunned svg{filter:drop-shadow(0 0 7px #e0cb7b);opacity:.7}.tile.concealed svg{opacity:.42;filter:drop-shadow(0 0 5px #a8bfa0)}.tile.carrion .food:before{background:#b88d75;box-shadow:0 0 4px #c9a38b}.tile.carrion .food{color:#e1bfa2}
