@@ -80,6 +80,9 @@ jobs:
           grep -q 'Goal: 7 territory points' /tmp/evo-lineage-dom.html
           grep -q 'Run saved locally' /tmp/evo-lineage-dom.html
           grep -q 'Select a March or Reserve card' /tmp/evo-lineage-dom.html
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1600,1000 --virtual-time-budget=5000 --dump-dom http://127.0.0.1:8765/tests/lineage-layout-browser.html > /tmp/evo-layout-dom.html 2>/tmp/evo-layout-chrome.log
+          grep -oE '(PASS: viewport geometry and evolution|FAIL: [^<]*)' /tmp/evo-layout-dom.html | head -1
+          grep -q 'id="result">PASS: viewport geometry and evolution' /tmp/evo-layout-dom.html
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size=1280,720 --virtual-time-budget=1800 --dump-dom http://127.0.0.1:8765/science/atlas.html > /tmp/evo-atlas-dom.html 2>/tmp/evo-atlas-chrome.log
           grep -q 'PHIL 22979' /tmp/evo-atlas-dom.html
           grep -q 'Stylised multiple fission' /tmp/evo-atlas-dom.html
@@ -109,7 +112,7 @@ jobs:
           mkdir site
           cp index.html game.css game.js rules.mjs site/
           mkdir -p site/science
-          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css science/algoart-marker.mjs science/marker-art.mjs science/identities.mjs science/marker-interface.css site/science/
+          cp science/arena.html science/arena.css science/arena-ui.mjs science/arena.mjs science/matrix.mjs science/fuzzy.mjs science/champion.mjs science/deck.html science/deck.css science/deck-ui.mjs science/deck.mjs science/lineage.html science/lineage-ui.mjs science/lineage.mjs science/micro-art.mjs science/micro-art.css science/atlas.html science/atlas.mjs science/ink-field.svg science/ink-debris.svg science/playability.mjs science/playability.css science/algoart-marker.mjs science/marker-art.mjs science/identities.mjs science/marker-interface.css science/traits.mjs science/lineage-layout.css site/science/
           cp -r science/generated-art site/science/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createLineage} from '../science/lineage.mjs';
+import {createLineage,endLineageTurn,chooseEvolution,evolutionOffers} from '../science/lineage.mjs';
 import {cardActions,playCard,cardPolicy,createCardBattle} from '../science/deck.mjs';
 import {objective,orderHint,strikePreview,describeOrder,battleRandom,encodeSave,decodeSave,guideAfter} from '../science/playability.mjs';
 import {CHAMPION} from '../science/champion.mjs';
@@ -15,12 +15,12 @@ test('objective and hints reflect actual starting state and available cards',()=
 });
 test('save round trip and subsequent enemy decisions match uninterrupted run',()=>{
  const c=createLineage(),s=c.battle,p=cardPolicy(CHAMPION),r=battleRandom(s);
- function turn(s,r){playCard(s,{kind:'pass'});while(s.active===1&&s.winner===null)assert.ok(playCard(s,p(s,r)));}
- turn(s,r);
+ function turn(c,r){assert.ok(endLineageTurn(c,p,r));if(c.phase==='evolve')assert.ok(chooseEvolution(c,evolutionOffers(c)[0]));}
+ turn(c,r);
  const loaded=decodeSave(encodeSave(c,[],'original',3));
  assert.ok(loaded);assert.deepEqual(loaded.c,c);
  const resumed=battleRandom(loaded.c.battle);
- turn(s,r);turn(loaded.c.battle,resumed);
+ turn(c,r);turn(loaded.c,resumed);
  assert.deepEqual(loaded.c.battle,s);
  assert.equal(decodeSave('broken'),null);assert.equal(decodeSave('{"version":2}'),null);
 });
