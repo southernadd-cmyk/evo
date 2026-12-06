@@ -1,15 +1,15 @@
 # EVO
 
-A turn-based 3D evolutionary deckbuilding roguelite. Begin as bacteria and guide a lineage through changing ecosystems. Hunt, feed, defend, and permanently transform your species by playing evolution cards. Extinction ends the run.
+An evolutionary tactical deckbuilding roguelite. Feed, survive, reproduce and permanently transform your lineage.
 
-## Design documents
+[Play the current prototype](https://southernadd-cmyk.github.io/evo/)
 
-- [Game design](GAME_DESIGN.md): rules, ecology, evolution and progression.
-- [Art and interface direction](ART_DIRECTION.md): the visual identity and release criteria.
-- [Development roadmap](ROADMAP.md): staged implementation and acceptance tests.
+## Reboot
+The original 3D sandbox is preserved on [archive/original-3d-prototype](https://github.com/southernadd-cmyk/evo/tree/archive/original-3d-prototype). The reboot tests the gameplay first with a small 2D tactical board. It is not the final visual treatment.
 
-## Status
+- [Game design](GAME_DESIGN.md)
+- [Roadmap](ROADMAP.md)
+- [Art direction for eventual 3D game](ART_DIRECTION.md)
+- [Creature engine research](CREATURE_ENGINE.md)
 
-Design phase. No playable build yet. The browser is a delivery platform, not the visual model for the game.
-
-Working title: EVO.
+Static browser game. Run node --test tests/lab.test.mjs for the mechanics suite.
